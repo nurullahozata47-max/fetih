@@ -4371,8 +4371,11 @@ async function blkBomb(s) {
   const shp = [[b.x, b.y]];
   if (nS > 1 && b.x2 != null)
     shp.push([b.x2, b.y2]);
-  shp.forEach(([sx0, sy0], i) => nav.push({ k: 'strike', u, t, ax: sx0, ay: sy0, fx: sx0, fy: sy0, tx: cen[t][0] * S + (i ? 8 : 0), ty: cen[t][1] * S + (i ? 5 : 0), n: 1, sailOut: false, miss: vol ? i >= vol.hits : i >= wh, t0: performance.now() + i * 260, dur, col: COL[p] }));
+  shp.forEach(([sx0, sy0], i) => nav.push({ k: 'strike', u, t, ax: sx0, ay: sy0, fx: sx0, fy: sy0, tx: cen[t][0] * S + (i ? 8 : 0), ty: cen[t][1] * S + (i ? 5 : 0), n: 1, bs: s, sailOut: false, miss: vol ? i >= vol.hits : i >= wh, t0: performance.now() + i * 260, dur, col: COL[p] }));
   await sleep(dur * .5 + (shp.length - 1) * 260);
+  // Gülle yoldayken kıyı el değiştirdiyse (sen fethettin, müttefik oldunuz) zarar vermez.
+  if (!blkFoe(p, t))
+    return;
   let txt = '';
   if (wall[t] > 0) {
     if (wh >= 2 && wall[t] >= 2) {
@@ -4485,8 +4488,12 @@ async function blkPatrol(p) {
         b.route = nr;
     }
     if (!b.route.length) {
-      blk[s] = null;
-      awayL[u] = Math.max(0, awayL[u] - (b.home ? 0 : 1));
+      if (p == 0 || Vg.has(b.t) || Vg.has(u))
+        await blkRecall(s);
+      else {
+        blk[s] = null;
+        awayL[u] = Math.max(0, awayL[u] - (b.home ? 0 : 1));
+      }
       if (p == 0)
         hl += ' Bombardıman rotasında düşman kıyısı kalmadı, büyük gemin iskeleye döndü.';
       continue;
@@ -7178,7 +7185,19 @@ function fastFill(V, tg) {
 // İskelenin önündeki deniz noktası
 const dockSea = u => {
   const [x, y, dx, dy] = dock[u];
-  return [(x + .5 + dx * 5.5) * S, (y + .5 + dy * 5.5) * S];
+  // Dar boğazda karşı kıyının üstüne düşmesin: hâlâ deniz olan en açık nokta seçilir.
+  let k = 1;
+  while (k < 5.5) {
+    const X = Math.floor(x + .5 + dx * (k + .5));
+    const Y = Math.floor(y + .5 + dy * (k + .5));
+    if (X < 0 || Y < 0 || X >= W || Y >= H || cell[Y * W + X] != -1)
+      break;
+    k += .5;
+  }
+  // Boğazın ortasında dur (iki kıyıya da değmesin).
+  if (k < 5.5)
+    k = Math.max(1, k * .6);
+  return [(x + .5 + dx * k) * S, (y + .5 + dy * k) * S];
 };
 function lineClear(x0, y0, cx, cy) {
   const dx = cx - x0;
@@ -7310,7 +7329,10 @@ function seaPath(a, t) {
   const ci = tg.get(end);
   return { pts, cx: (ci % W + .5) * S, cy: (((ci / W) | 0) + .5) * S };
 }
-// Tek bir gemiyi çizer (big = büyük savaş gemisi).
+// Seferi biten geminin solması: yerine hemen asıl gemi çizilecekse (noLand) beklemeden kaybolur, çıkarmada çok kısa sürer.
+const sailAlpha = (e, u) => u <= 1 ? 1 : Math.max(0, 1 - (u - 1) * e.dur / (e.noLand ? 40 : 220));
+// Tek bir gemiyi çizer (big = büyük savaş gemisi). İki boyda da tek ana direk vardır ki uzaktan tek gemi gibi okunsun;
+// direğin tepesinde sahibinin renginde dalgalanan bayrak durur.
 function drawShip(x, y, fc, big, col, s, seed) {
   g.save();
   g.translate(x, y + Math.sin(s * 2.2 + seed) * 1.1);
@@ -7318,14 +7340,60 @@ function drawShip(x, y, fc, big, col, s, seed) {
   g.rotate(Math.sin(s * 1.7 + seed) * .05);
   const L = big ? 16 : 10;
   const Hh = big ? 5.5 : 3.8;
+  const top = big ? -31 : -18;
   g.fillStyle = 'rgba(255,255,255,.32)';
   g.beginPath();
   g.ellipse(-L * .55, Hh * .9, L * 1.05, 1.5, 0, 0, 7);
   g.fill();
+  // Direk
+  g.strokeStyle = '#33241a';
+  g.lineWidth = big ? 1.6 : 1.2;
+  g.beginPath();
+  g.moveTo(0, -Hh * .5);
+  g.lineTo(0, top);
+  g.stroke();
+  // Yelkenler: ana yelken tek ve geniş; büyük gemide üstte küçük yelken ve burunda flok
+  g.strokeStyle = 'rgba(51,36,26,.75)';
+  g.lineWidth = .7;
+  g.fillStyle = '#f4efe2';
+  const sail4 = (w1, y1, w2, y2) => {
+    g.beginPath();
+    g.moveTo(-w1, y1);
+    g.lineTo(w1, y1);
+    g.quadraticCurveTo(w2 + 2.4, (y1 + y2) / 2, w2, y2);
+    g.quadraticCurveTo(0, y2 - 1.8, -w2, y2);
+    g.quadraticCurveTo(-w2 + 2, (y1 + y2) / 2, -w1, y1);
+    g.closePath();
+    g.fill();
+    g.stroke();
+  };
+  if (big) {
+    g.beginPath();
+    g.moveTo(1, -23);
+    g.quadraticCurveTo(12, -14, L * 1.12, -Hh * 1.15);
+    g.lineTo(8.5, -Hh * 1.3);
+    g.closePath();
+    g.fill();
+    g.stroke();
+    sail4(6, -25, 7.6, -17.5);
+    sail4(8, -16.5, 9.4, -7);
+  }
+  else
+    sail4(4.4, -14.5, 5.8, -4.6);
+  // Gövde
   g.fillStyle = '#6a4a2e';
   g.beginPath();
-  g.moveTo(-L, -Hh * .5);
-  g.lineTo(L, -Hh);
+  if (big) {
+    g.moveTo(-L, -Hh * 1.35);
+    g.lineTo(-L * .55, -Hh * 1.3);
+    g.lineTo(-L * .5, -Hh * .6);
+    g.lineTo(L * .5, -Hh * .65);
+    g.lineTo(L * 1.08, -Hh * 1.15);
+  }
+  else {
+    g.moveTo(-L, -Hh * .5);
+    g.lineTo(L, -Hh);
+  }
   g.lineTo(L * .72, Hh);
   g.lineTo(-L * .7, Hh);
   g.closePath();
@@ -7334,31 +7402,32 @@ function drawShip(x, y, fc, big, col, s, seed) {
   g.lineWidth = .8;
   g.stroke();
   g.fillStyle = col;
-  g.fillRect(-L * .85, -Hh * .2, L * 1.7, 1.3);
-  (big ? [-L * .4, L * .35] : [0]).forEach(mx => {
-    g.strokeStyle = '#4a3626';
-    g.lineWidth = 1;
-    g.beginPath();
-    g.moveTo(mx, -Hh * .6);
-    g.lineTo(mx, -Hh * (big ? 4.4 : 3.6));
-    g.stroke();
-    g.fillStyle = '#f4efe2';
-    g.beginPath();
-    g.moveTo(mx + .6, -Hh * (big ? 4.2 : 3.4));
-    g.quadraticCurveTo(mx + L * .62, -Hh * 2.2, mx + .6, -Hh * .9);
-    g.closePath();
-    g.fill();
-    g.fillStyle = col;
-    g.fillRect(mx + .8, -Hh * (big ? 4.2 : 3.4) + 1, L * .12, 2);
-  });
+  g.fillRect(-L * .84, -Hh * .28, L * 1.68, big ? 2 : 1.5);
   if (big) {
     g.fillStyle = '#1d1f22';
     for (let i = -2; i <= 2; i++) {
       g.beginPath();
-      g.arc(i * L * .3, Hh * .35, 1.1, 0, 7);
+      g.arc(i * L * .28, Hh * .42, 1.1, 0, 7);
       g.fill();
     }
   }
+  // Bayrak: geriye doğru dalgalanır
+  const fw = big ? 14 : 10.5;
+  const fh = big ? 8.5 : 6.5;
+  const wv = k => Math.sin(s * 5 + seed - k * 3.2) * 1.1 * k;
+  g.beginPath();
+  g.moveTo(0, top);
+  for (let k = 1; k <= 4; k++)
+    g.lineTo(-fw * k / 4, top + wv(k / 4));
+  for (let k = 4; k >= 0; k--)
+    g.lineTo(-fw * k / 4, top + fh + wv(k / 4));
+  g.closePath();
+  g.lineJoin = 'round';
+  g.lineWidth = 2;
+  g.strokeStyle = '#1d1f22';
+  g.stroke();
+  g.fillStyle = col;
+  g.fill();
   g.restore();
 }
 // Hasarlı geminin üstünde tüten duman ve küçük alev.
@@ -7379,6 +7448,7 @@ function shipSmoke(x, y, s, seed) {
   g.globalAlpha = 1;
 }
 function drawBlk(s) {
+  const nw = performance.now();
   for (let q = 0; q < blk.length; q++) {
     const b = blk[q];
     const u = q % N + (q >= N ? 37 : 0);
@@ -7388,7 +7458,12 @@ function drawBlk(s) {
     const ty = cen[b.t][1] * S;
     if (b.moving)
       continue;
+    // Kıyı artık düşman değilse (fethettin ya da müttefik oldunuz) hedef çizgisi ve 💣 işareti kalkar.
+    const foe = blkFoe(b.p, b.t);
+    // Ateş ederken gemiyi atış animasyonu çizer; burada ikinci kez çizilmez.
+    const firing = nav.some(e => e.k == 'strike' && e.bs == q && nw >= e.t0 && nw < e.t0 + e.dur);
     // Gemiden kıyıya kesik zincir çizgisi
+    if (foe) {
     g.save();
     g.setLineDash([3, 4]);
     g.lineDashOffset = -s * 8;
@@ -7399,12 +7474,16 @@ function drawBlk(s) {
     g.lineTo(b.x + (tx - b.x) * .45, b.y + (ty - b.y) * .45);
     g.stroke();
     g.restore();
-    drawShip(b.x, b.y + Math.sin(s * 1.3 + u) * .8, tx >= b.x ? 1 : -1, true, COL[b.p], s, u * 7);
+    }
+    if (!firing)
+      drawShip(b.x, b.y + Math.sin(s * 1.3 + u) * .8, tx >= b.x ? 1 : -1, true, COL[b.p], s, u * 7);
     if (b.dmg) {
       shipSmoke(b.x, b.y, s, u);
       if ((b.hp ?? SHIPHP) <= 1)
         shipSmoke(b.x + 6, b.y + 1, s, u + 3);
     }
+    if (!foe)
+      continue;
     // Hedef bölgede çapa rozeti
     const ax = tx + 16;
     const ay = ty - 16;
@@ -7426,7 +7505,7 @@ function drawBlk(s) {
   }
 }
 // Gemi gövdesinin kapladığı yer (yatay hw yarı boy, dikey ±8 piksel) tamamen deniz mi?
-function seaClear(x, y, hw) {
+function hullClear(x, y, hw) {
   for (const [ox, oy] of [[-hw, 0], [hw, 0], [0, -8], [0, 6], [-hw * .6, -6], [hw * .6, -6]]) {
     const xi = Math.floor((x + ox) / S);
     const yi = Math.floor((y + oy) / S);
@@ -7435,41 +7514,65 @@ function seaClear(x, y, hw) {
   }
   return true;
 }
+// İskeledeki gemilerin yerleri: iskelenin ağzına en yakın, tamamen denizde kalan, araya kara girmeyen ve başka gemiye
+// binmeyen noktalar. Önce büyükler, sonra küçükler. Gemi sayısı değişene kadar bir kez hesaplanır.
+let dockPl = [];
+function dockPlaces(t) {
+  const c = dockPl[t];
+  if (c && c.d === dock[t] && c.L == shL[t] && c.s == shS[t])
+    return c.pl;
+  const [bx, by] = dockSea(t);
+  const [, , dx, dy] = dock[t];
+  const pl = [];
+  const sea = (x, y) => {
+    const n = Math.ceil(Math.hypot(x - bx, y - by) / S);
+    for (let k = 1; k < n; k++) {
+      const xi = Math.floor((bx + (x - bx) * k / n) / S);
+      const yi = Math.floor((by + (y - by) * k / n) / S);
+      if (xi < 0 || yi < 0 || xi >= W || yi >= H || cell[yi * W + xi] != -1)
+        return false;
+    }
+    return true;
+  };
+  for (let i = 0; i < shL[t] + shS[t]; i++) {
+    const big = i < shL[t];
+    let best = null;
+    let bs = 1e9;
+    for (const hw of big ? [15, 11, 6] : [10, 7, 4]) {
+      for (let r = 0; r <= 120; r += 4)
+        for (let k = 0; k < (r ? 24 : 1); k++) {
+          const x = bx + Math.cos(k / 24 * 6.2832) * r;
+          const y = by + Math.sin(k / 24 * 6.2832) * r;
+          // Açık deniz yönü kıyı boyuna göre biraz daha tercih edilir.
+          const sc = r - ((x - bx) * dx + (y - by) * dy) * .25;
+          if (sc >= bs || !hullClear(x, y, hw) || !sea(x, y))
+            continue;
+          if (pl.some(q => Math.abs(q.x - x) < (big && q.big ? 32 : big || q.big ? 28 : 20) && Math.abs(q.y - y) < (y > q.y == big || big == q.big ? (big ? 33 : 23) : 25)))
+            continue;
+          bs = sc;
+          best = [x, y];
+        }
+      if (best)
+        break;
+    }
+    pl.push({ x: best ? best[0] : bx, y: best ? best[1] : by, big });
+  }
+  dockPl[t] = { d: dock[t], L: shL[t], s: shS[t], pl };
+  return pl;
+}
 function drawDockShips(s) {
   drawBlk(s);
   for (let t = 0; t < N; t++) {
     if (!dk[t] || !Vg.has(t) || !dock[t])
       continue;
-    // İskelede duran gemiler: büyükler ve küçükler ayrı sayılır, boylarına göre aralıklı dizilir.
+    // Seferdeki gemilerin yeri boş kalır; iskeledekiler yer değiştirmez.
     const nb = Math.max(0, shL[t] - (awayL[t] || 0));
     const ns2 = Math.max(0, shS[t] - away[t]);
     if (!nb && !ns2)
       continue;
-    const [bx, by] = dockSea(t);
-    const [, , dx, dy] = dock[t];
-    const list = [];
-    for (let i = 0; i < nb; i++)
-      list.push(1);
-    for (let i = 0; i < ns2; i++)
-      list.push(0);
-    // Gemiler yatay duruyor: dizi yatay giderse boyları kadar, dikey giderse daha sık aralık bırakılır.
-    const horiz = Math.abs(dx) < Math.abs(dy);
-    const len = b => horiz ? (b ? 34 : 22) : (b ? 26 : 18);
-    const tot = list.reduce((a, b) => a + len(b), 0);
-    let acc = -tot / 2;
-    list.forEach((big, i) => {
-      const off = acc + len(big) / 2;
-      acc += len(big);
-      // Gemi karaya ya da başka bir gemiye binmesin: tamamen denizde kalana kadar kıyıdan açığa itilir.
-      let x = bx - dy * off;
-      let y = by + dx * off;
-      const hw = big ? 15 : 10;
-      for (let k = 0; k < 14 && !seaClear(x, y, hw); k++) {
-        x += dx * S;
-        y += dy * S;
-      }
-      drawShip(x, y, dx >= 0 ? 1 : -1, !!big, COL[own[t]], s, t * 3 + i);
-    });
+    const fc = dock[t][2] >= 0 ? 1 : -1;
+    dockPlaces(t).map((q, i) => ({ q, i })).filter(({ q, i }) => q.big ? i < nb : i - shL[t] < ns2).sort((a, b) => a.q.y - b.q.y)
+      .forEach(({ q, i }) => drawShip(q.x, q.y, fc, q.big, COL[own[t]], s, t * 3 + i));
   }
 }
 // Hareketli olayların animasyonları: fetih patlaması, çarpışma, gemi seferi, top atışı,
@@ -8722,7 +8825,7 @@ function drawNav(now) {
         const f = s1 > s0 ? (d - s0) / (s1 - s0) : 0;
         return [P0[j - 1][0] + (P0[j][0] - P0[j - 1][0]) * f, P0[j - 1][1] + (P0[j][1] - P0[j - 1][1]) * f, P0[j][0] - P0[j - 1][0]];
       };
-      g.globalAlpha = u > 1 ? Math.max(0, 1 - (u - 1) * 5) : 1;
+      g.globalAlpha = sailAlpha(e, u);
       const D = ez * e.L + (e.lead || 0) * Math.min(1, u * 4);
       const nn = Math.min(3, e.n);
       const gap = e.big ? 30 : 18;
@@ -8771,7 +8874,7 @@ function drawNav(now) {
       const ez = k * k * (3 - 2 * k);
       const x = e.x0 + (e.x1 - e.x0) * ez;
       const y = e.y0 + (e.y1 - e.y0) * ez;
-      g.globalAlpha = u > 1 ? Math.max(0, 1 - (u - 1) * 5) : 1;
+      g.globalAlpha = sailAlpha(e, u);
       drawShip(x, y, e.x1 >= e.x0 ? 1 : -1, e.big, e.col, s, idx);
       g.globalAlpha = 1;
       if (u >= .9 && !e.noLand) {
@@ -8800,7 +8903,7 @@ function drawNav(now) {
         sy = e.ay + (e.fy - e.ay) * ez;
       }
       const fc = e.tx >= sx ? 1 : -1;
-      drawShip(sx, sy, fc, true, e.col, s, idx + 3);
+      drawShip(sx, sy, fc, true, e.col, s, e.bs != null ? (e.bs % N + (e.bs >= N ? 37 : 0)) * 7 : idx + 3);
       if (u >= t0f && u < t0f + .08) {
         const q = (u - t0f) / .08;
         for (let i = 0; i < 4; i++) {
@@ -9979,6 +10082,10 @@ async function battle(a, t, sea, F) {
     shS[t] = 0;
     shL[t] = 0;
     mine[t] = null;
+    blkClean();
+    for (const b of blk)
+      if (b && b.p == 0 && me == 0 && b.t == t && !b.home)
+        $('log').textContent += b.route.some(x => blkFoe(0, x)) ? ` Bombardıman gemin gelecek tur sıradaki düşman kıyısına geçecek.` : ` Bombardıman gemin gelecek tur iskelesine dönecek.`;
     pulse(t, COL[me]);
     nav.push({ k: 'burst', t, col: COL[me], t0: performance.now(), dur: 1100 });
     fl.push({ t, dx: 0, txt: 'Fethedildi!', col: '#fff', t0: performance.now() });
