@@ -320,19 +320,9 @@ canvas {
   background: rgba(127, 140, 150, .2);
   color: var(--ink);
 }
-#pop .tx-row button.hot {
-  box-shadow: inset 0 -3px 0 #e5566d;
-}
 #pop .tx-row button.on {
   background: #f2b134;
   color: #12252e;
-}
-#pop .tx-warn {
-  display: block;
-  margin-top: 4px;
-  color: #e5566d;
-  font-style: normal;
-  font-weight: 700;
 }
 /* Yapı paneli sekmeleri */
 #pop .pt-tabs {
@@ -1132,49 +1122,189 @@ button:focus-visible {
   color: #f4efe2;
   font-size: 16px;
 }
-#txg .txg-l {
-  margin: 12px 0 6px;
-  font-size: 13px;
-  font-weight: 800;
-  text-align: left;
-  opacity: .85;
+/* Vergi paneli: üç düzen sekmesi, getiri ve bedel kartı, yıldızlar, sıklık */
+#txg .tx2 {
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 16px 14px 14px;
 }
-#txg .txg-o {
+.tx2 h2 {
+  margin: 2px 34px 10px;
+}
+.tx2 .t2-tabs,
+.tx2 .t2-ev {
   display: flex;
   gap: 6px;
 }
-#txg .txg-o button {
+.tx2 .t2-tabs button,
+.tx2 .t2-ev button {
   flex: 1;
+  min-width: 0;
   margin: 0;
-  padding: 10px 4px;
-  font-size: 13px;
-  font-weight: 700;
+  padding: 8px 2px;
+  font-size: 15px;
   line-height: 1.2;
   background: rgba(255, 255, 255, .06);
-  border: 2px solid rgba(255, 255, 255, .18);
+  border: 2px solid rgba(255, 255, 255, .16);
   color: #f4efe2;
 }
-#txg .txg-o button small {
+.tx2 .t2-tabs small,
+.tx2 .t2-ev small {
   display: block;
   font-weight: 400;
-  font-size: 11px;
-  opacity: .75;
+  font-size: 12px;
+  opacity: .8;
 }
-#txg .txg-o button.on {
+.tx2 .t2-tabs button {
+  border-bottom: 2px solid var(--bc);
+}
+.tx2 .t2-tabs button.on {
+  border-color: var(--bc);
+  background: color-mix(in srgb, var(--bc) 30%, transparent);
+}
+.tx2 .t2-ev button.on {
   border-color: #ffd36b;
   background: rgba(255, 211, 107, .2);
 }
-#txg .txg-s {
-  margin: 12px 0 0;
-  padding: 10px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, .25);
-  font-size: 13px;
-  line-height: 1.45;
+.tx2 .t2-card {
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tc) 22%, #0d1d25), #0d1d25 70%);
   text-align: left;
 }
-#txg .txg-s.warn {
-  border: 1px solid rgba(229, 86, 109, .6);
+.tx2 .t2-hd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  line-height: 1.2;
+}
+.tx2 .t2-hd i {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tc) 30%, #0d1d25);
+  border: 2px solid var(--tc);
+  font-style: normal;
+  font-size: 24px;
+}
+.tx2 ul {
+  min-height: 118px;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.38;
+}
+.tx2 li {
+  position: relative;
+  padding-left: 20px;
+}
+.tx2 li + li {
+  margin-top: 5px;
+}
+.tx2 li::before {
+  content: '+';
+  position: absolute;
+  left: 2px;
+  top: -1px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #6fd69a;
+}
+.tx2 li.m::before {
+  content: '−';
+  color: #ff8b95;
+}
+.tx2 .t2-st {
+  display: flex;
+  gap: 6px;
+}
+.tx2 .t2-st span {
+  flex: 1;
+  padding: 5px 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, .06);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+}
+.tx2 .t2-st i {
+  display: block;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1.1;
+  color: #4b646f;
+}
+.tx2 .t2-st .on {
+  background: rgba(255, 211, 107, .2);
+}
+.tx2 .t2-st .on i {
+  color: #ffd36b;
+  text-shadow: 0 0 10px rgba(255, 211, 107, .7);
+}
+.tx2 .t2-st .no {
+  opacity: .35;
+}
+.tx2 .t2-card p {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  text-align: center;
+}
+.tx2 .t2-w {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #ffb3a8;
+}
+.tx2 #txgGo:disabled {
+  background: rgba(255, 255, 255, .1);
+  color: #f4efe2;
+  opacity: 1;
+}
+#pop .t2-s {
+  color: #c98a12;
+  letter-spacing: 1px;
+}
+/* Menüde krallık rengi */
+#mnCol {
+  margin-top: 10px;
+  text-align: left;
+}
+.mc-l {
+  font-size: 13.5px;
+  margin: 0 0 6px 2px;
+}
+.mc-l b::before {
+  content: '';
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  margin-right: 5px;
+  border-radius: 3px;
+  background: var(--c);
+}
+.mc-r {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 5px;
+}
+.mc-r button {
+  height: 40px;
+  padding: 0;
+  border-radius: 10px;
+  background: var(--c);
+  border: 2px solid rgba(0, 0, 0, .35);
+  transition: transform .15s;
+}
+.mc-r button.on {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px #12252e, 0 0 14px var(--c);
+  transform: translateY(-3px);
 }
 /* Dayanıklılık rozeti ve renk anahtarı */
 .dur-b {
@@ -3349,7 +3479,7 @@ body.pzd #hudT {
       <span class="gd-v">0/50</span>
     </div>
   </div>
-  <div id="rfInfo" hidden>Barışta (saldırmadığın her tur) refah +8 artar. Her başarısız saldırı −4, bir turda 3'ten fazla fetih her biri için −10 düşürür. Vergi 2 turda bir ya da istersen her tur toplanır: sınır bölgelerinden 2 altın istemek o bölgede isyan çıkarabilir (her tur toplanırken %15, 2 turda birde %5); 1 altın vergide halk memnundur. Sınır askerlerinin dayanıklılığı vergiye bağlıdır: 2 turda bir ve her yerden 1 altın alırsan Yüksek (askerler ok, mancınık ve top ateşinde %30, savaşta %10 daha az kayıp verir), sınırdan 2 altın alırsan Zayıf (aynı oranlarda daha çok kayıp); iç bölgeler hep Orta. <b>%50</b> altında isyanlar çıkar: kötü huylu olanlar yayılır, bastırılmayan isyanlar bağımsız devlet kurar. <b>%20</b> altında ülken ikiye bölünür.</div>
+  <div id="rfInfo" hidden>Barışta (saldırmadığın her tur) refah +8 artar. Her başarısız saldırı −4, bir turda 3'ten fazla fetih her biri için −10 düşürür. <b>Ağır</b> vergi sınır bölgelerinde isyan çıkarabilir (2 turda bir toplarsan %5, her tur toplarsan %15); Cömert ve Dengeli vergide bu risk yoktur. <b>%50</b> altında isyanlar çıkar: kötü huylu olanlar yayılır, bastırılmayan isyanlar bağımsız devlet kurar. <b>%20</b> altında ülken ikiye bölünür.</div>
   <!-- Harita alanı: deniz (wv), harita (m) ve animasyon katmanı (fxc) üst üste -->
   <div id="mw">
     <canvas id="owv"></canvas>
@@ -3410,6 +3540,7 @@ body.pzd #hudT {
       </div>
       <button id="mnTut"><span class="mn-check">✓</span><svg viewBox="0 0 44 44" aria-hidden="true"><path d="M6 9c6-2 11-1 16 3v24c-5-4-10-5-16-3z" fill="#f4efe2"/><path d="M38 9c-6-2-11-1-16 3v24c5-4 10-5 16-3z" fill="#ffd36b"/><path d="M22 12v24" stroke="#12252e" stroke-width="1.6"/><path d="M10 15c3-.6 6-.2 8.5 1.2M10 20c3-.6 6-.2 8.5 1.2M10 25c3-.6 6-.2 8.5 1.2" stroke="#9aa3a8" stroke-width="1.3" fill="none"/><circle cx="33" cy="33" r="7" fill="#3fb98a" stroke="#12252e" stroke-width="1.6"/><path d="M33 30v6M30 33h6" stroke="#fff" stroke-width="2"/></svg><span>Öğretici</span><small>Oyunu adım adım öğren. Kolay zorlukta oynanır.</small></button>
     </div>
+      <div id="mnCol"></div>
       <button id="mnTmr" class="mn-tmr"></button>
       <button id="mnStart" class="mn-cta">Oyuna başla</button>
     </div>
@@ -5033,46 +5164,76 @@ let taxTip = false;
 // taxMode: ülke geneli vergi düzeni (0 Cömert: her yer 1, 1 Dengeli: sınır 1 iç 2, 2 Ağır: her yer 2).
 // Her tur başında bütün bölgelere uygulanır; sınırlar değişince kendiliğinden ayarlanır.
 let taxMode = 1;
-// Asker dayanıklılığı (sadece oyuncu): ülke genelinde bir seviyedir ve bütün SINIR bölgelerine uygulanır;
-// iç bölgeler hep Orta. Böylece fetihle sınır değişince kazanılan seviye kaybolmaz: yeni sınırlar da hemen aynı seviyededir.
-//   2 turda bir vergi ve (çoğunlukla) her yerden 1 altın → Yüksek; sınır 1 iç 2 ya da her tur vergi → Orta;
-//   sınırların çoğundan 2 altın → Zayıf. Seviye, art arda 2 vergi toplamasında aynı hedef çıkınca değişir.
-// Tek tek bakılınca: 2 altın vergi verilen sınır bölgesi Yüksek olamaz (en fazla Orta); 1 altın verilen sınır Zayıf olamaz.
-let durL = 1;
-let durLP = -1;
-let durLN = 0;
+// Vergi yıldızları (sadece oyuncu): her vergi toplamasında 1 yıldız dolar (en fazla 3; her tur toplanıyorsa 1).
+// Düzen (Cömert / Dengeli / Ağır) değişince sıfırlanır. Yıldız başına ödül:
+//   Cömert: sınır askerleri ok, mancınık ve top ateşinde %10 az kayıp verir (3 yıldızda savaşta da %10)
+//   Dengeli: her tur gelen takviye %10 artar;  Ağır: her toplamada +10 altın (ama sınır askerleri zayıf, isyan riski)
+let taxSt = 0;
+const TXS_G = 10;
+const tCap = () => taxEvery == 1 ? 1 : 3;
+const tStar = () => ONLINE || TUT ? 0 : Math.min(taxSt, tCap());
+// Vergi düzeni (miktar ve sıklık) TAXGAP turda bir değiştirilebilir. taxRd: düzenin son seçildiği tur.
+// Kural botlar için de aynı: tMo/tSt/tRd[p] botun düzeni, yıldızı ve seçtiği tur (yıldız sınırı BSTAR).
+const TAXGAP = 5;
+// Botların alabileceği en çok yıldız: Kolay 0, Normal 1, Zor 2.
+const BSTAR = [0, 1, 2];
+let taxRd = -9;
+let tMo = [];
+let tSt = [];
+let tRd = [];
+const taxWait = () => TUT ? 0 : Math.max(0, TAXGAP - (rd - taxRd));
+const taxMod = p => p == 0 ? taxMode : tMo[p] ?? 1;
+const starOf = p => p == 0 ? tStar() : ONLINE || TUT || p < 0 || p >= P ? 0 : Math.min(BSTAR[DIF], tSt[p] || 0);
+// Bot düzeni devlet yoluna göre seçer: Ordu Dengeli, Hazine Ağır, Halk Cömert. Refahı düşen bot Cömert'e döner;
+// ordusu ortalamanın altındaki bot Ağır vergiyi göze almaz.
+function botTax(p) {
+  if (p == 0 && !ONLINE)
+    return taxSmart();
+  if (ONLINE || TUT) {
+    for (let t = 0; t < N; t++)
+      if (own[t] == p)
+        tax[t] = ref[p] < 50 || isBorder(t) ? 1 : 2;
+    return;
+  }
+  if (rd - (tRd[p] ?? -9) >= TAXGAP) {
+    const L = [...Array(P).keys()].filter(q => cnt(q) > 0);
+    const avg = L.reduce((a, q) => a + armyOf(q), 0) / Math.max(1, L.length);
+    let m = [1, 2, 0][kyol[p]] ?? 1;
+    if (ref[p] < 60)
+      m = 0;
+    else if (m == 2 && armyOf(p) < avg)
+      m = 1;
+    if (m != tMo[p]) {
+      tMo[p] = m;
+      tSt[p] = 0;
+      tRd[p] = rd;
+    }
+  }
+  for (let t = 0; t < N; t++)
+    if (own[t] == p)
+      tax[t] = tMo[p] == 0 ? 1 : tMo[p] == 2 ? 2 : isBorder(t) ? 1 : 2;
+}
+const TXN = ['Cömert', 'Dengeli', 'Ağır'];
+const stars = (k, m = 3) => '★'.repeat(k) + '☆'.repeat(Math.max(0, m - k));
+// Dengeli verginin k yıldızda n askerlik takviyeye eklediği asker.
+const taxMen = (n, k) => Math.max(k, Math.ceil(n * k / 10));
 // Eski bölge bazlı sayaçlar (kayıtlar ve testler bozulmasın diye boş tutulur).
 let dur = [];
 let durO = [];
 let durP = [];
 let durN = [];
 const durCls = t => {
-  if (own[t] != 0 || ONLINE || !isBorder(t))
+  const p = own[t];
+  if (p == NEU || !starOf(p) || !isBorder(t))
     return 1;
-  if (tax[t] >= 2)
-    return durL == 0 ? 0 : 1;
-  return durL == 2 ? 2 : 1;
+  return [2, 1, 0][taxMod(p)];
 };
-const DURRULE = 'Dayanıklılık <b>ülke genelindedir</b> ve bütün <b>sınır bölgelerine</b> uygulanır; iç bölgeler hep Orta kalır. Fetihle sınır değişse de seviye kaybolmaz, yeni sınırların da hemen aynı seviyede olur. 🔵 <b>Yüksek</b>: vergi 2 turda bir ve her yerden 1 altın. 🟡 <b>Orta</b>: sınır 1 iç 2 altın ya da her tur vergi. 🔴 <b>Zayıf</b>: sınırların çoğundan 2 altın. Seviye art arda 2 vergi toplamasından sonra değişir. 2 altın verilen sınır bölgesi Yüksek olamaz. Yüksek askerler ok, mancınık ve top ateşinde %30, savaşta (saldırı ve savunma) %10 daha az kayıp verir; Zayıf askerler aynı oranlarda daha çok kayıp verir.';
-// Ülkenin vergi düzenine göre gidilecek seviye.
-function durGoal() {
-  const B = [];
-  const I = [];
-  for (let u = 0; u < N; u++)
-    if (own[u] == 0)
-      (isBorder(u) ? B : I).push(u);
-  if (B.length && B.filter(u => tax[u] >= 2).length * 2 > B.length)
-    return 0;
-  if (taxEvery == 1)
-    return 1;
-  return !I.length || I.filter(u => tax[u] <= 1).length * 2 >= I.length ? 2 : 1;
-}
-const durNext = t => own[t] == 0 && isBorder(t) && durLP >= 0 && durLP != durL ? ` <small>→ bir vergi toplaması sonra sınırların ${['🔴 Zayıf', '🟡 Orta', '🔵 Yüksek'][durLP]} olacak</small>` : '';
-const DURN = ['Zayıf', 'Orta', 'Yüksek'];
-// Dayanıklılık oranları: ok, mancınık ve top ateşinde DURR (%30), savaş zarlarında DURB (%10).
+const DURN = ['Zayıf', 'Normal', 'Zırhlı'];
+// Dayanıklılık oranları: Zayıf bölgede ok, mancınık ve top ateşi DURR (%30) fazla, savaş zarları DURB (%10) fazla kayıp
+// verir. Zırhlı bölgede ateş kaybı yıldız başına %10, 3 yıldızda savaş zarları da DURB (%10) azalır.
 const DURR = .3;
 const DURB = .1;
-// Dayanıklılık renkleri: Zayıf kırmızı, Orta sarı, Yüksek mavi.
+// Dayanıklılık renkleri: Zayıf kırmızı, Normal sarı, Zırhlı mavi.
 const DURC = ['#e5394b', '#f2c230', '#3a8ee8'];
 const durBadge = t => { const c = durCls(t); return `<b class="dur-b" style="--dc:${DURC[c]}">${['💔', '🛡', '🛡🛡'][c]} ${DURN[c]}</b>`; };
 // Vergi sekmesi açıkken bölgeler dayanıklılık rengine boyanır (bölge maskeleri bir kez çizilip saklanır).
@@ -5124,38 +5285,29 @@ function durTint(t) {
   g.drawImage(cc, m.x, m.y);
   g.globalAlpha = 1;
 }
-function durTick() {
-  const g0 = durGoal();
-  if (g0 == durL) {
-    durLP = -1;
-    durLN = 0;
+// Vergi toplanınca bir yıldız dolar; ödülün büyüdüğü başkentin üstünde ve haber satırında görünür.
+function taxStarUp() {
+  const o = tStar();
+  taxSt = Math.min(3, taxSt + 1);
+  const k = tStar();
+  if (k <= o)
     return;
-  }
-  if (durLP == g0)
-    durLN++;
-  else {
-    durLP = g0;
-    durLN = 1;
-  }
-  if (durLN >= 2) {
-    durL = g0;
-    durLP = -1;
-    durLN = 0;
-    if (g0 == 2)
-      hl += ' 🛡🛡 Halk memnun: sınır askerlerin artık Yüksek dayanıklılıkta.';
-    else if (g0 == 0)
-      hl += ' 💔 Ağır vergi halkı yordu: sınır askerlerin Zayıf dayanıklılıkta.';
-    else
-      hl += ' 🛡 Sınır askerlerinin dayanıklılığı Orta seviyeye döndü.';
-  }
+  const w = taxMode == 0 ? `sınır askerlerin %${k * 10} zırhlı` : taxMode == 1 ? `takviyen %${k * 10} arttı` : `her toplamada +${k * TXS_G} altın`;
+  hl += ` ⭐ ${TXN[taxMode]} vergi ${stars(k, tCap())}: ${w}.` + (taxMode == 2 && !o ? ' Ama sınır askerlerin zayıfladı.' : '');
+  if (cap[0] >= 0)
+    fl.push({ t: cap[0], dx: 0, dy: -46, txt: `${stars(k, tCap())} ${TXN[taxMode]}`, col: DURC[taxMode == 0 ? 2 : taxMode == 1 ? 1 : 0], t0: performance.now() + 900 });
+  if (k == 3 && !(rd > 0 && (rd + 1) % KDR_EVERY == 0))
+    setTimeout(() => banner(`⭐ ${TXN[taxMode]} vergi en üst seviyede!`, COL[0]), 1300);
 }
-// Ok, mancınık ve top kaybını dayanıklılığa göre ayarlar: Yüksek → %30 az (hiç değilse 1), Zayıf → %30 fazla. Savaş zarlarında da aynı oran uygulanır.
+// Ok, mancınık ve top kaybını dayanıklılığa göre ayarlar: Zırhlı → yıldız başına %10 az (hiç değilse 1), Zayıf → %30 fazla.
 function arrowLoss(t, k) {
   if (k <= 0)
     return 0;
   const c = durCls(t);
-  if (c == 2)
-    return Math.max(1, Math.round(k * (1 - DURR)));
+  if (c == 2) {
+    const x = k * (1 - starOf(own[t]) / 10);
+    return Math.max(1, Math.floor(x) + (Math.random() < x % 1 ? 1 : 0));
+  }
   if (c == 0)
     return Math.max(0, Math.min(arm[t] - 1, Math.ceil(k * (1 + DURR))));
   return k;
@@ -5165,18 +5317,42 @@ function taxSmart() {
     if (own[u] == 0)
       tax[u] = taxMode == 0 ? 1 : taxMode == 2 ? 2 : isBorder(u) ? 1 : 2;
 }
-// Sade vergi düzenleyici: miktar (Cömert / Dengeli / Ağır) ve sıklık (2 turda bir / her tur) + özet.
-function taxEdit(o, amt, ev, goLabel, onGo, onClose, note) {
-  const nb = () => [...Array(N).keys()].filter(u => own[u] == 0);
-  const sum = () => {
-    const g = nb().reduce((a, u) => a + (amt == 0 ? 1 : amt == 2 ? 2 : isBorder(u) ? 1 : 2), 0);
-    const durTxt = amt == 2 ? '🔴 Sınırdan 2 altın halkı yorar: sınır askerlerin <b>Zayıf</b> olur: ok, mancınık ve top ateşinde %30, savaşta %10 daha çok kayıp.' : ev == 2 && amt == 0 ? '🔵 Sınır askerlerin <b>Yüksek</b> dayanıklılığa çıkar: ok, mancınık ve top ateşinde %30, savaşta %10 daha az kayıp.' : '🟡 Askerlerin <b>Orta</b> dayanıklılıkta kalır.';
-    const rv = amt == 2 ? `⚠ Sınır bölgelerinden 2 altın istiyorsun: her toplamada %${ev == 1 ? 15 : 5} isyan ihtimali.` : '✓ Sınırlarda isyan riski yok.';
-    return `<div class="txg-s${amt == 2 ? ' warn' : ''}">💰 ${ev == 1 ? 'Her tur' : '2 turda bir'} yaklaşık <b>${g} altın</b> vergi.<br>${durTxt}<br><small>Dayanıklılık sadece sınır bölgelerinde geçerli; seviye 2 vergi toplamasından sonra değişir. İç bölgeler hep Orta.</small><br>${rv}</div>`;
-  };
+// ---- Vergi paneli ----
+// Her düzenin ne verdiği ve ne aldığı kendi sayfasında görünür. m düzeninin e sıklığında k yıldızdaki sayıları:
+function taxInfo(m, e) {
+  const L = [...Array(N).keys()].filter(u => own[u] == 0);
+  const nB = L.filter(isBorder).length;
+  const g = L.reduce((a, u) => a + (m == 0 ? 1 : m == 2 ? 2 : isBorder(u) ? 1 : 2), 0);
+  const n = 3 + (L.length >> 2);
+  const M = e == 1 ? 1 : 3;
+  const st = [1, 2, 3].map(k => m == 0 ? `%${k * 10} zırh` : m == 1 ? `+${taxMen(n, k)} asker` : `+${k * TXS_G} altın`);
+  const ev = e == 1 ? 'Her tur' : '2 turda bir';
+  const F = [
+    { ic: '🛡️', c: DURC[2], h: 'Az vergi, dayanıklı asker', p: [`Sınır askerlerin ok, mancınık ve topta <b>%${M * 10}</b>'a kadar daha az ölür.`, ...(M == 3 ? ['3 yıldızda savaşta da <b>%10</b> daha az ölür.'] : []), 'Sınırlarda vergi isyanı çıkmaz.'], m: [`En az altın: ${ev.toLowerCase()} <b>${g}</b>.`] },
+    { ic: '⚔️', c: DURC[1], h: 'Orta vergi, kalabalık ordu', p: [`Her tur en fazla <b>+${taxMen(n, M)}</b> takviye asker (${n} yerine ${n + taxMen(n, M)}).`, 'Sınırlarda vergi isyanı çıkmaz.'], m: [`Askerlerin zırhlanmaz. Altın orta: ${ev.toLowerCase()} <b>${g}</b>.`] },
+    { ic: '💰', c: DURC[0], h: 'Çok vergi, dolu hazine', p: [`En çok altın: ${ev.toLowerCase()} <b>${g + TXS_G}</b>${M == 3 ? `, 3 yıldızda <b>${g + 3 * TXS_G}</b>` : ''}.`], m: ['Sınır askerlerin okta %30, savaşta %10 daha çok ölür.', `Her toplamada ${nB} sınırının her birinde <b>%${e == 1 ? 15 : 5}</b> isyan ihtimali.`] }
+  ][m];
+  return { ...F, st, M };
+}
+// cur: oyundaki düzen (oyun içinde açılınca), lock: üç düzene de bakılmadan başlanamaz (ilk oyun).
+function taxEdit(o, amt, ev, go, onGo, onClose, cur, lock) {
+  const seen = new Set([amt]);
   const draw = () => {
-    const b = (k, v, cur, t, sm) => `<button data-${k}="${v}" class="${v == cur ? 'on' : ''}">${t}<small>${sm}</small></button>`;
-    o.innerHTML = `<div class="alc-in">${onClose ? '<button class="txg-x" aria-label="Kapat">✕</button>' : ''}<div class="alc-mark">✋</div><h2>Vergini ayarla</h2><div class="txg-l">Ne kadar vergi?</div><div class="txg-o">${b('a', 0, amt, 'Cömert', 'her yer 1 altın')}${b('a', 1, amt, 'Dengeli', 'sınır 1, iç 2')}${b('a', 2, amt, 'Ağır', 'her yer 2 altın')}</div><div class="txg-l">Ne sıklıkla?</div><div class="txg-o">${b('e', 2, ev, '2 turda bir', 'halk rahat')}${b('e', 1, ev, 'Her tur', 'daha çok altın')}</div>${sum()}<button id="txgGo">${goLabel}</button>${note ? `<p style="margin:10px 0 0;font-size:12px">${note}</p>` : ''}</div>`;
+    seen.add(amt);
+    const F = taxInfo(amt, ev);
+    const have = cur && cur.a == amt ? Math.min(cur.st, F.M) : 0;
+    const left = lock ? 3 - seen.size : 0;
+    const chg = !!cur && (cur.a != amt || cur.e != ev);
+    const wt = chg ? taxWait() : 0;
+    const lose = cur && cur.a != amt && cur.st > 0 && !wt;
+    o.innerHTML = `<div class="alc-in tx2" style="--tc:${F.c}">${onClose ? '<button class="txg-x" aria-label="Kapat">✕</button>' : ''}<h2>${onClose ? 'Vergini ayarla' : 'Vergi düzenini seç'}</h2>` +
+      `<div class="t2-tabs" role="tablist">${TXN.map((n, i) => `<button role="tab" data-a="${i}" aria-selected="${i == amt}" class="${i == amt ? 'on' : ''}" style="--bc:${DURC[[2, 1, 0][i]]}">${n}<small>${cur && cur.a == i ? 'şu anki' : lock ? (seen.has(i) ? '✓ bakıldı' : 'bak') : ['az', 'orta', 'çok'][i]}</small></button>`).join('')}</div>` +
+      `<div class="t2-card"><div class="t2-hd"><i>${F.ic}</i><b>${F.h}</b></div><ul>${F.p.map(x => `<li>${x}</li>`).join('')}${F.m.map(x => `<li class="m">${x}</li>`).join('')}</ul>` +
+      `<div class="t2-st">${F.st.map((x, i) => `<span class="${i < have ? 'on' : ''}${i >= F.M ? ' no' : ''}"><i>★</i>${x}</span>`).join('')}</div>` +
+      `<p>Her vergi toplamasında 1 yıldız dolar. Düzen <b>${TAXGAP} turda bir</b> değiştirilebilir; değişince yıldızlar sıfırlanır.</p></div>` +
+      `<div class="t2-ev"><button data-e="2" class="${ev == 2 ? 'on' : ''}">2 turda bir<small>3 yıldıza kadar</small></button><button data-e="1" class="${ev == 1 ? 'on' : ''}">Her tur<small>2 kat altın, 1 yıldız</small></button></div>` +
+      (lose ? `<div class="t2-w">Değiştirirsen dolan yıldızların (${'★'.repeat(cur.st)}) sıfırlanır.</div>` : '') +
+      `<button id="txgGo" ${left || wt ? 'disabled' : ''}>${left ? `Önce üçüne de bak (${seen.size}/3)` : wt ? `🔒 ${wt} tur sonra değiştirebilirsin` : go(amt)}</button></div>`;
     o.querySelectorAll('[data-a]').forEach(x => x.onclick = () => {
       amt = +x.dataset.a;
       draw();
@@ -5192,6 +5368,7 @@ function taxEdit(o, amt, ev, goLabel, onGo, onClose, note) {
   };
   draw();
 }
+const taxSay = () => `${TXN[taxMode]} vergi, ${taxEvery == 1 ? 'her tur' : '2 turda bir'} ${taxOf(0) + (taxMode == 2 ? TXS_G * tStar() : 0)} altın.`;
 // Oyun içinde vergi paneli (bölge panelindeki 💰 Vergi sekmesinden açılır).
 function openTaxPanel() {
   if (document.getElementById('txg'))
@@ -5202,15 +5379,20 @@ function openTaxPanel() {
     o.remove();
     ui();
   };
-  const st = `Şu an sınırların: <b>${['🔴 Zayıf', '🟡 Orta', '🔵 Yüksek'][durL]}</b>${durLP >= 0 && durLP != durL ? ` (bir vergi toplaması sonra ${['🔴 Zayıf', '🟡 Orta', '🔵 Yüksek'][durLP]})` : ''}.`;
-  taxEdit(o, taxMode, taxEvery, '✓ Kaydet', (a, e) => {
+  taxEdit(o, taxMode, taxEvery, a => a == taxMode ? '✓ Tamam' : `✓ ${TXN[a]} vergiye geç`, (a, e) => {
+    if (a == taxMode && e == taxEvery)
+      return close();
+    if (a != taxMode)
+      taxSt = 0;
+    taxRd = rd;
     taxMode = a;
     taxEvery = e;
+    taxSt = Math.min(taxSt, tCap());
     taxAuto = true;
     taxSmart();
-    $('log').textContent = `Vergi düzeni: ${['Cömert (her yer 1 altın)', 'Dengeli (sınır 1, iç 2 altın)', 'Ağır (her yer 2 altın)'][a]}, ${e == 1 ? 'her tur' : '2 turda bir'}. Toplam ${taxOf(0)} altın.`;
+    $('log').textContent = taxSay();
     close();
-  }, close, st);
+  }, close, { a: taxMode, e: taxEvery, st: tStar() });
   o.onclick = e => {
     if (e.target == o)
       close();
@@ -9188,9 +9370,11 @@ function init(noDraft, seed) {
   allyAsked = false;
   playMs = 0;
   lateOn = false;
-  durL = 1;
-  durLP = -1;
-  durLN = 0;
+  taxSt = 0;
+  taxRd = -9;
+  tMo = Array(PM).fill(1);
+  tSt = Array(PM).fill(0);
+  tRd = Array(PM).fill(-9);
   spySel = null;
   aspy = {};
   spyXp = 0;
@@ -9294,7 +9478,7 @@ function start(p) {
     if (taxAuto && !ONLINE)
       taxSmart();
     if (!taxTip && !TUT && !ONLINE && (taxTip = true))
-      hl += ' 💡 Vergiler otomatik: iç bölgelerin 2, sınır bölgelerin 1 altın veriyor. Değiştirmek istersen bir bölgene basılı tut → 💰 Vergi.';
+      hl += ' 💡 Vergin Dengeli başlıyor. Değiştirmek istersen bir bölgene basılı tut → 💰 Vergi.';
     ext = 0;
     supT.clear();
     spyMade = 0;
@@ -9334,11 +9518,13 @@ function start(p) {
   // zorluk başlangıç parasını değiştirmez. Vergi ve gelir ikinci turdan itibaren işler.
   const first = (SW(p) == 0 ? rd : rd - 1) == 0;
   const taxNow = !first && ((SW(p) == 0 && taxEvery == 1) || (SW(p) == 0 ? rd + 1 : rd) % 2 == 0);
-  const gTax = taxNow ? taxOf(p) : 0;
+  if (taxNow && p == 0 && !ONLINE && !TUT)
+    taxStarUp();
+  else if (taxNow && p > 0)
+    tSt[p] = Math.min(3, (tSt[p] || 0) + 1);
+  const gTax = taxNow ? taxOf(p) + (taxMod(p) == 2 ? TXS_G * starOf(p) : 0) : 0;
   if (taxNow)
     taxCollect(p);
-  if (taxNow && p == 0 && !ONLINE)
-    durTick();
   // Ticaret yolları (Hazine yolu 3): iskelelerden liman geliri.
   const gPort = kh(p, 5) ? dk.reduce((a, l, t) => a + (own[t] == p && l && !inc[t] ? [0, 3, 5, 7][l] : 0), 0) : 0;
   const g = first ? START_G : Math.floor((gBase + gMine + gTax + gPort) * (pn ? .5 : 1) * (p > 0 ? [.75, 1, 1.3][DIF] : 1));
@@ -9351,6 +9537,9 @@ function start(p) {
   tribPay(p);
   const lostG = clampGold(p);
   pool = Math.max(1, (p == 0 ? 3 : 2 + [-1, 0, 1][DIF]) + (cnt(p) >> 2));
+  // Dengeli vergi: yıldızlara göre fazladan takviye.
+  const gMen = taxMod(p) == 1 && starOf(p) ? taxMen(pool, starOf(p)) : 0;
+  pool += gMen;
   bar.forEach((b, t) => {
     if (b && own[t] == p && !inc[t])
       arm[t] += 2 * b + (kh(p, 1) ? 1 : 0);
@@ -9390,6 +9579,8 @@ function start(p) {
     });
     if (gTax && cap[0] >= 0)
       fl.push({ t: cap[0], dx: 0, dy: -30, txt: `+${gTax} vergi`, col: '#ffd36b', t0: nw + d++ * 200 });
+    if (gMen && cap[0] >= 0)
+      fl.push({ t: cap[0], dx: 0, dy: 26, txt: `+${gMen} takviye`, col: '#9ff0c0', t0: nw + d++ * 200 });
   }
   phase = 'r';
   if (SW(p) == 0) {
@@ -9411,7 +9602,7 @@ function start(p) {
     setTimeout(kdForce, 1700);
   }
   if (p == 0)
-    $('log').textContent = first ? `Başlangıç hazinesi: ${START_G} altın (herkes aynı parayla başlar). Vergi ve gelir gelecek turdan itibaren gelir.` + (hl ? ' ' + hl : '') : `Tur geliri: +${g} altın (temel ${gBase}${gTax ? `, vergi ${gTax}` : ', vergi gelecek tur'}${gMine ? `, maden ${gMine}` : ''}${gPort ? `, liman ${gPort}` : ''})` + (pn ? ' (ceza: geçen tur bölge alamadın, gelir yarıya düştü)' : '') + (lostG ? ` Sandıklar dolu: ${lostG} altın sığmadı, yeni sandık kur ya da yükselt.` : '') + (hl ? ' ' + hl : '');
+    $('log').textContent = first ? `Başlangıç hazinesi: ${START_G} altın (herkes aynı parayla başlar). Vergi ve gelir gelecek turdan itibaren gelir.` + (hl ? ' ' + hl : '') : `Tur geliri: +${g} altın (temel ${gBase}${gTax ? `, vergi ${gTax}` : ', vergi gelecek tur'}${gMine ? `, maden ${gMine}` : ''}${gPort ? `, liman ${gPort}` : ''})${gMen ? `, takviye ${pool} (vergiden +${gMen})` : ''}` + (pn ? ' (ceza: geçen tur bölge alamadın, gelir yarıya düştü)' : '') + (lostG ? ` Sandıklar dolu: ${lostG} altın sığmadı, yeni sandık kur ya da yükselt.` : '') + (hl ? ' ' + hl : '');
   if (p == 0) {
     busy = false;
     ui();
@@ -9690,10 +9881,11 @@ async function battle(a, t, sea, F) {
   // Kılıç Hakkı: savaşın başındaki savunan sayısı (kazanılırsa yarısı esir düşer).
   const D0k = D;
 
-  // Dayanıklılık (savaş zarları): Yüksek bölgenin askeri her kayıpta DURB ihtimalle kurtulur, Zayıf bölgeninki DURB ihtimalle bir asker fazla kaybeder.
+  // Dayanıklılık (savaş zarları): 3 yıldızlı Cömert vergide sınır askeri her kayıpta DURB ihtimalle kurtulur, Zayıf bölgeninki DURB ihtimalle bir asker fazla kaybeder.
   const dA = durCls(a);
   const dD = durCls(t);
-  const hit = c => c == 2 ? (Math.random() < DURB ? 0 : 1) : c == 0 ? (Math.random() < DURB ? 2 : 1) : 1;
+  const [sA, sD] = [starOf(own[a]), starOf(own[t])];
+  const hit = (c, k) => c == 2 ? (k == 3 && Math.random() < DURB ? 0 : 1) : c == 0 ? (Math.random() < DURB ? 2 : 1) : 1;
   // Sürpriz hücum: süvari saldırıya katıldıysa ilk 2 zarda savunanın zarı 1 düşer.
   let rn = 0;
   if (cvB && showB)
@@ -9702,9 +9894,9 @@ async function battle(a, t, sea, F) {
     const x = Math.ceil(Math.random() * 6);
     const y = Math.ceil(Math.random() * 6) + wall[t] - (cvB && rn++ < SURP ? 1 : 0);
     if (HUM.has(own[a]) && DIF < 2 ? x >= y : x > y)
-      D = Math.max(0, D - hit(dD));
+      D = Math.max(0, D - hit(dD, sD));
     else
-      A = Math.max(0, A - hit(dA));
+      A = Math.max(0, A - hit(dA, sA));
   }
   const w = D == 0;
   if (bfx) {
@@ -11117,7 +11309,7 @@ async function shoot(a, t) {
   pulse(t, '#ffffff', a, 2 + archN(a), fire);
   if (k > 0)
     fl.push({ t, dx: 0, txt: visSet().has(t) ? `-${k}${dz == 2 ? ' 🛡' : ''}` : 'Vuruldu!', col: '#ff6b6b', t0: performance.now() + 750 });
-  $('log').textContent = k > 0 ? `${PN[own[a]]} okçuları ${NM[t]} bölgesinde ${visSet().has(t) ? k + ' asker' : 'birlikleri'} vurdu.${dz == 2 ? ' Halkı memnun bölgenin askerleri dayanıklı, oklar az işledi.' : dz == 0 && own[t] == 0 ? ' Sınırdan alınan ağır vergi yüzünden askerlerin zayıf, oklar çok işledi.' : ''}` : `${PN[own[a]]} okçuları ${NM[t]} bölgesini vurdu ama etki edemedi.`;
+  $('log').textContent = k > 0 ? `${PN[own[a]]} okçuları ${NM[t]} bölgesinde ${visSet().has(t) ? k + ' asker' : 'birlikleri'} vurdu.${dz == 2 ? ' Cömert vergi askerleri zırhlandırmış, oklar az işledi.' : dz == 0 && own[t] == 0 ? ' Ağır vergi yüzünden sınır askerlerin zayıf, oklar çok işledi.' : ''}` : `${PN[own[a]]} okçuları ${NM[t]} bölgesini vurdu ama etki edemedi.`;
   await sleep(1250);
 }
 // ======================================================================
@@ -12157,7 +12349,8 @@ async function draftPick(p, t) {
     tutCheck();
   await draftNext();
 }
-// Dağıtım bitince açılan, geçilemeyen vergi seçimi paneli: otomatik ya da elle ayarlama.
+// Dağıtım bitince açılan, geçilemeyen vergi paneli: oyuncu düzenlerin ne verip ne aldığına bakıp birini seçer.
+// İlk oyunda üç düzene de bakmadan başlanamaz; sonraki oyunlarda son seçilen düzen açık gelir.
 function taxGate() {
   if (TUT || demo || ONLINE || (navigator.webdriver && !window.TAXGATE))
     return Promise.resolve();
@@ -12165,30 +12358,29 @@ function taxGate() {
     busy = true;
     const o = document.createElement('div');
     o.id = 'txg';
-    let amt = 1;
-    let ev = 2;
-    const step1 = () => {
-      o.innerHTML = `<div class="alc-in"><div class="alc-mark">💰</div><h2>Vergi düzenini seç</h2><p>Bölgelerin dağıtıldı. Savaş başlamadan önce vergini nasıl toplayacağına karar ver. Az vergi alırsan halk memnun olur ve sınırdaki askerlerin oklara karşı dayanıklı olur; çok alırsan altının artar ama isyan çıkabilir ve sınır askerlerin zayıflar.</p><button id="txgAuto">🤖 Otomatik vergi<small>Sınır bölgeleri 1, iç bölgeler 2 altın, 2 turda bir. Sınırlar değiştikçe kendiliğinden ayarlanır. Askerlerin Orta dayanıklılıkta kalır.</small></button><button id="txgMan">✋ Kendim ayarlayacağım<small>Vergi miktarını ve ne sıklıkla toplanacağını sen seçersin</small></button></div>`;
-      o.querySelector('#txgAuto').onclick = () => done(true);
-      o.querySelector('#txgMan').onclick = step2;
-    };
-    const step2 = () => taxEdit(o, amt, ev, '⚔️ Savaşa başla', (a, e) => {
-      amt = a;
-      ev = e;
-      done(false);
-    }, null, 'Oyun sırasında bir bölgene basılı tutup 💰 Vergi sekmesinden yeniden ayarlayabilirsin.');
-    const done = auto => {
+    let pv = null;
+    try {
+      pv = JSON.parse(localStorage.getItem('fetih_tax') || 'null');
+    }
+    catch (e) { }
+    const ok = pv && [0, 1, 2].includes(pv.a) && [1, 2].includes(pv.e);
+    taxEdit(o, ok ? pv.a : 0, ok ? pv.e : 2, a => `⚔️ ${TXN[a]} vergiyle başla`, (a, e) => {
       taxAuto = true;
-      taxMode = auto ? 1 : amt;
-      taxEvery = auto ? 2 : ev;
+      taxMode = a;
+      taxEvery = e;
+      taxSt = 0;
+      taxRd = Math.max(rd, 1);
       taxTip = true;
+      try {
+        localStorage.setItem('fetih_tax', JSON.stringify({ a, e }));
+      }
+      catch (er) { }
       taxSmart();
       o.remove();
       busy = false;
-      $('log').textContent = auto ? 'Otomatik vergi seçildi: sınır bölgeleri 1, iç bölgeler 2 altın, 2 turda bir.' : `Vergini sen ayarladın: ${['her yer 1 altın', 'sınır 1, iç 2 altın', 'her yer 2 altın'][amt]}, ${taxEvery == 1 ? 'her tur' : '2 turda bir'}.`;
+      $('log').textContent = taxSay();
       res();
-    };
-    step1();
+    }, null, null, !ok);
     document.body.appendChild(o);
   });
 }
@@ -16325,7 +16517,9 @@ function banner(txt, col) {
     return;
   b.textContent = txt;
   b.style.background = col;
-  b.style.color = col == '#f2b134' ? '#12252e' : '#fff';
+  // Açık zeminde koyu, koyu zeminde beyaz yazı.
+  const [r, gr, bl] = /^#[0-9a-f]{6}$/i.test(col || '') ? [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16) / 255) : [0, 0, 0];
+  b.style.color = .3 * r + .59 * gr + .11 * bl > .62 ? '#12252e' : '#fff';
   b.classList.remove('on');
   void b.offsetWidth;
   b.classList.add('on');
@@ -16626,7 +16820,7 @@ function cellAt(cx, cy) {
 }
 // Yapı panelinin sekmeleri: her düğme bir kategoriye aittir.
 const POP_TABS = [['y', '🏰', 'Yapılar'], ['o', '⚔️', 'Ordu'], ['d', '⚓', 'Deniz'], ['v', '💰', 'Vergi']];
-const POP_CAT = { txp: 'v', txf: 'v', txm: 'v', b: 'y', ub: 'y', m: 'y', um: 'y', dp: 'y', udp: 'y', w: 'y', u: 'y', uw: 'y', cm: 'y', gz: 'y', sv: 'o', c: 'o', g: 'o', k: 'o', f: 'o', d: 'd', ud: 'd', ss: 'd', sl: 'd', sf: 'd', ab: 'd', abx: 'd', abx2: 'd', gs: 'd', mn: 'd', sc: 'd', ct: 'o', cf: 'o', tx1: 'v', tx2: 'v', txa: 'v', txs: 'v' };
+const POP_CAT = { txp: 'v', b: 'y', ub: 'y', m: 'y', um: 'y', dp: 'y', udp: 'y', w: 'y', u: 'y', uw: 'y', cm: 'y', gz: 'y', sv: 'o', c: 'o', g: 'o', k: 'o', f: 'o', d: 'd', ud: 'd', ss: 'd', sl: 'd', sf: 'd', ab: 'd', abx: 'd', abx2: 'd', gs: 'd', mn: 'd', sc: 'd', ct: 'o', cf: 'o', tx1: 'v', tx2: 'v', txa: 'v', txs: 'v' };
 let popTab = 'y';
 let popT = -1;
 let popPos = null;
@@ -16962,7 +17156,7 @@ function openPop(cx, cy) {
     }
     {
       const c = durCls(t);
-      inf.y += ` Asker dayanıklılığı: ${durBadge(t)}.` + (c == 2 ? ' Halk memnun: buranın askerleri ok, mancınık ve top ateşinde %30, savaşta %10 daha az kayıp verir.' : c == 0 ? ' Sınırdan 2 altın vergi halkı yordu: buranın askerleri ok, mancınık ve top ateşinde %30, savaşta %10 daha çok kayıp verir.' : !isBorder(t) ? ' İç bölgeler hep Orta kalır.' : ' Vergiyi 2 turda bir ve her yerden 1 altın alırsan sınır askerleri Yüksek olur.') + durNext(t);
+      inf.y += ` Askerler: ${durBadge(t)}.` + (c == 2 ? ` Cömert vergi: buranın askerleri ok, mancınık ve topta %${tStar() * 10}${tStar() == 3 ? ', savaşta %10' : ''} daha az kayıp verir.` : c == 0 ? ' Ağır vergi halkı yordu: buranın askerleri ok, mancınık ve topta %30, savaşta %10 daha çok kayıp verir.' : '');
     }
     inf.y += wall[t] >= 2 ? ` Okçulu sur: surdaki okçular yakındaki saldırılarına ve savunmana destek verir. Bu bölgeye en az ${WALLMIN} askerle saldırılabilir. Düşman okları içeri işlemez.` : wall[t] ? ` Sur sv1: düşman okları içeri işlemez, en az ${WALLMIN1} askerle saldırılabilir. Sv2'de surun üstüne okçular çıkar.` : '';
     if (dock[t])
@@ -17028,8 +17222,12 @@ function openPop(cx, cy) {
     // Vergi sekmesi: kısa bilgi + sade vergi paneli düğmesi.
     const brd = isBorder(t);
     o.push(['txp', '💰 Vergiyi ayarla', true]);
-    inf.v = `<b>${['Cömert', 'Dengeli', 'Ağır'][taxMode]}</b> vergi, ${taxEvery == 1 ? 'her tur' : '2 turda bir'} · toplam <b>${taxOf(0)} altın</b>. ${brd ? 'Sınır bölgesi' : 'İç bölge'}: ${tax[t]} altın.` +
-      `<div class="dur-l">Asker dayanıklılığı: ${durBadge(t)}</div><div class="dur-k"><i style="--dc:${DURC[0]}"></i>Zayıf <i style="--dc:${DURC[1]}"></i>Orta <i style="--dc:${DURC[2]}"></i>Yüksek <small>(haritada renkli)</small></div>${durNext(t)}`;
+    {
+      const k = tStar();
+      const F = taxInfo(taxMode, taxEvery);
+      inf.v = `<b>${TXN[taxMode]} vergi</b> <b class="t2-s">${stars(k, tCap())}</b><br>${taxEvery == 1 ? 'Her tur' : '2 turda bir'} <b>${taxOf(0) + (taxMode == 2 ? TXS_G * k : 0)} altın</b>${k ? ` · ödül: <b>${F.st[k - 1]}</b>` : ' · ilk toplamada 1 yıldız dolar'}. ${brd ? 'Sınır bölgesi' : 'İç bölge'}: ${tax[t]} altın.` +
+        (taxMode == 1 || !k ? '' : `<div class="dur-l">Askerler: ${durBadge(t)}</div><div class="dur-k"><i style="--dc:${DURC[taxMode == 0 ? 2 : 0]}"></i>${DURN[taxMode == 0 ? 2 : 0]} sınır <i style="--dc:${DURC[1]}"></i>Normal <small>(haritada renkli)</small></div>`);
+    }
     if (inc[t] > 0) {
       const keep = new Set(['f', 'g', 'sf', 'sc']);
       for (let i = o.length - 1; i >= 0; i--)
@@ -17072,6 +17270,8 @@ function openPop(cx, cy) {
       o.push(['x', EXC ? `İttifaktan çık (${EXC} altın)` : 'İttifaktan çık (ücretsiz)', gold[0] >= EXC]);
     if (kus[q] >= 0)
       info += ` 👑 Özel güç: ${KU[kus[q]].ic} <b>${KU[kus[q]].nm}</b>.`;
+    if (starOf(q))
+      info += ` 💰 Vergisi: <b>${TXN[taxMod(q)]} ${'★'.repeat(starOf(q))}</b> (${taxMod(q) == 0 ? 'sınır askerleri zırhlı' : taxMod(q) == 1 ? 'takviyesi fazla' : 'altını bol, sınır askerleri zayıf'}).`;
     if (himaye(0, q))
       info += harQ[q] == 0 ? ` 👑 <b>Himayende:</b> ${harL[q]} tur daha sana turda ${harA[q]} altın haraç ödeyecek; bu sürede birbirinize saldıramazsınız.` : ` 👑 Sen ${PN[q]} himayesindesin: ${harL[0]} tur daha.`;
     if (pcU[q] >= rd && pcB[q] == 0)
@@ -17266,43 +17466,6 @@ function openPop(cx, cy) {
       pop.hidden = true;
       tutEvent('txp');
       openTaxPanel();
-      return;
-    }
-    if (k == 'txm') {
-      taxAuto = false;
-      $('log').textContent = 'Otomatik vergi kapandı. Artık her bölgenin vergisini sen belirliyorsun (1 ya da 2 altın).';
-      re();
-      return;
-    }
-    if (k == 'txf') {
-      taxEvery = taxEvery == 1 ? 2 : 1;
-      $('log').textContent = taxEvery == 1 ? `Vergi artık her tur toplanacak (${taxOf(0)} altın/tur). Sınırdan 2 altın istediğin her bölgede her tur %15 isyan ihtimali var.` : `Vergi artık 2 turda bir toplanacak. Sınırdan 2 altın istediğin bölgelerde her toplamada %5 isyan ihtimali var.`;
-      re();
-      return;
-    }
-    if (k.startsWith('tx')) {
-      if (k == 'txs')
-        taxAuto = true;
-      else
-        taxAuto = false;
-      if (k == 'txa' || k == 'txs') {
-        let n = 0;
-        let nb2 = 0;
-        for (let u = 0; u < N; u++)
-          if (own[u] == 0) {
-            tax[u] = k == 'txs' ? (isBorder(u) ? 1 : 2) : tax[t];
-            if (tax[u] >= 2 && isBorder(u))
-              nb2++;
-            n++;
-          }
-        $('log').textContent = (k == 'txs' ? 'Otomatik vergi açık: sınırlar değiştikçe her tur kendiliğinden ayarlanır. ' : 'Otomatik vergi kapandı. ') + `${n} bölgende vergi ayarlandı. ${taxEvery == 1 ? 'Her tur' : '2 turda bir'} toplam ${taxOf(0)} altın.` + (nb2 ? ` Uyarı: ${nb2} sınır bölgesinden 2 altın istiyorsun; her toplamada %${taxEvery == 1 ? 15 : 5} isyan ihtimali var.` : '');
-      }
-      else {
-        const v = +k[2];
-        tax[t] = v;
-        $('log').textContent = `Otomatik vergi kapandı. ${NM[t]}: ${taxEvery == 1 ? 'her tur' : '2 turda bir'} ${v} altın vergi.` + (v >= 2 && isBorder(t) ? ` Uyarı: sınır bölgesinden 2 altın istemek her toplamada %${taxEvery == 1 ? 15 : 5} isyan ihtimali doğurur.` : v == 1 ? ' Halk memnun.' : '');
-      }
-      re();
       return;
     }
     if (k == 'dp' || k == 'udp') {
@@ -18487,9 +18650,8 @@ async function ai0(p) {
         moveCap(p, nc);
     }
   }
-  // Vergi: refah düşükse indirir, zor botlar refah yüksekken artırır.
-  for (const t of mine())
-    tax[t] = ref[p] < 50 || isBorder(t) ? 1 : 2;
+  // Vergi düzeni (5 turda bir değiştirilebilir).
+  botTax(p);
   // Başkent suru: kolay ve normal botlar başkentine 1. seviye, zor botlar 2. seviye sur çeker.
   // Paraları yetmiyorsa sur için biriktirir (o tur başka şeye harcamaz).
   let svW = false;
@@ -19185,8 +19347,10 @@ function showMenu(canContinue) {
   Mus.flavor('r');
   Mus.theme('menu');
   // Oyun bittiyse ya da yeni oyuna dönülüyorsa arka plana yeni bir tanıtım haritası gelir (son oyunun haritası kalmaz).
-  if ((!canContinue || over) && !demo && !ONLINE)
+  if ((!canContinue || over) && !demo && !ONLINE) {
+    applyColor(menuCol);
     init(true);
+  }
   menuRefresh();
   menuPage('home');
   document.getElementById('mnCont').hidden = !((canContinue && cap && cap[0] >= 0 && !over) || (!ONLINE && readSave()));
@@ -19305,8 +19469,10 @@ document.getElementById('mnTmr').onclick = () => {
   tmrBtn();
 };
 function menuPage(k) {
-  if (k == 'dif')
+  if (k == 'dif') {
     tmrBtn();
+    colRow();
+  }
   menuEl.querySelectorAll('.mn-pg').forEach(e => e.hidden = e.dataset.pg != k);
 }
 menuEl.querySelectorAll('.mn-back').forEach(b => b.onclick = () => menuPage(b.dataset.to));
@@ -19345,6 +19511,7 @@ document.getElementById('mnStart').onclick = () => {
     netLeave();
   delSave();
   hideMenu(() => {
+    applyColor(menuCol);
     init();
     Mus.flavor(TUT ? 'r' : MAPK);
     Mus.theme('game');
@@ -19505,7 +19672,7 @@ const tutBuild = (title, text, key, tab, cost, done) => ({
   done,
 });
 const TS = [
-  { t: 'Hoş geldin!', p: 'Amacın haritadaki bütün toprakları fethetmek. Sen <b>sarı</b> krallıksın; Kızıl, Mor ve Yeşil botlara karşı oynuyorsun. Bu rehber oyunun bütün sistemlerini adım adım gösterecek. Rehber bir şey istediğinde sadece o hamleyi yapabilirsin.', next: 1 },
+  { t: 'Hoş geldin!', p: 'Amacın haritadaki bütün toprakları fethetmek. {RENK} Bu rehber oyunun bütün sistemlerini adım adım gösterecek. Rehber bir şey istediğinde sadece o hamleyi yapabilirsin.', next: 1 },
   { t: 'Başkentini seç', p: 'Oyun bölge seçimiyle başlar. Bu öğreticide ilk seçtiğin bölge <b>başkentin</b> olur (normal oyunda bütün bölgeler dağıtıldıktan sonra bölgelerinden birini başkent seçersin, rakipler de gizlice seçer). Başkentler gizlidir: rakipler seninkini, sen de onlarınkini bilmezsin. Başkentin düştüğünde toplam askerin 50 ve üstüyse devletin ikiye bölünür; 50\'den azsa (zayıf devlet) tamamen yıkılırsın. Parlayan bölgeye dokun.',
     allow: { tap: t => t == tutT[0] },
     enter: () => {
@@ -19551,7 +19718,7 @@ const TS = [
   tutBuild('Seviye sistemi', 'Yapıların 3 seviyesi vardır ve her seviye yeni bir güç açar. <b>Kışla:</b> sv1 +2, sv2 +4 asker/tur ve casus üretimi, sv3 +6 ve dolunca askerleri kendiliğinden sınıra yollar. <b>Maden:</b> her seviye +' + MI + ' altın; her yeni maden 5 altın daha pahalıdır (en fazla 80). <b>Sandık:</b> 50 / 70 / 100 kapasite. Kule, iskele ve surun da seviyeleri var. Şimdi başkentine basılı tut ve <b>Kışlayı yükselt</b>.', 'ub', 'y', UPC, () => bar[cap[0]] >= 2),
   tutBuild('Maden', 'Altın üç yerden gelir: bölgelerinden en fazla 15 altın temel gelir, madenler ve vergi. Madenler gelirini büyütmenin en güvenli yoludur. Başkentine basılı tut ve <b>Maden</b> kur.', 'm', 'y', MC(0), () => mn[cap[0]] >= 1),
   tutBuild('Altın sandığı', 'Altının bir sınırı vardır: <b>altın sandıklarının toplam kapasitesi</b>. Başkentinde 50\'lik bir sandık hazır gelir; sığmayan altın kaybolur. Sandığı yükseltebilir ya da başka bölgelere yenisini kurabilirsin. Dikkat: sandıklı bir bölge fethedilirse içindeki altının yarısı yağmalanır! Başkentine basılı tut ve <b>Sandığı yükselt</b>.', 'udp', 'y', DPU[1], () => dep[cap[0]] >= 2),
-  { t: 'Vergi', p: 'Her bölgen <b>2 turda bir</b> vergi verir. <b>İç bölgeler</b> 2 altın verebilir; <b>sınır bölgeleri</b> 1 altın vermeli. Sınır bölgesinden 2 altın istersen halk kızar: refah düşer ve orada isyan çıkabilir. Vergi düzenini istediğin an değiştirebilirsin. Başkentine basılı tut, <b>Vergi</b> sekmesini aç ve <b>Vergiyi ayarla</b> düğmesine dokun.',
+  { t: 'Vergi', p: 'Bölgelerin <b>2 turda bir</b> vergi verir. Üç düzen var: <b>Cömert</b> az altın alır ama sınır askerlerini zırhlandırır, <b>Dengeli</b> her tur fazladan takviye getirir, <b>Ağır</b> en çok altını verir ama isyan çıkarabilir ve askerlerini zayıflatır. Aynı düzende kaldıkça yıldız dolar ve ödül büyür (öğreticide yıldızlar kapalı). Başkentine basılı tut, <b>Vergi</b> sekmesini aç ve <b>Vergiyi ayarla</b> düğmesine dokun.',
     allow: { lp: capOnly, tab: ['v'], k: ['txp'] },
     enter: () => {
       tutT = [cap[0]];
@@ -19786,12 +19953,52 @@ let pendingState = null;
 let lastCore = '';
 const COL0 = COL.slice();
 const PN0 = PN.slice();
+// Oyuncunun rengi: her yeni oyunda menüden seçilir. pcol: 0 Sarı, 1-7 bir rakibin rengi (o rakip Sarı olur), 8 Fıstık.
+const PCOL = ['Sarı', 'Kızıl', 'Mor', 'Yeşil', 'Pembe', 'Kahve', 'Lacivert', 'Turkuaz', 'Fıstık'].map((n, i) => ({ n, c: i < 8 ? COL0[i] : '#b5d334' }));
+let pcol = 0;
+let menuCol = 0;
+try {
+  const v = +localStorage.getItem('fetih_col');
+  menuCol = v >= 0 && v < PCOL.length ? Math.floor(v) : 0;
+}
+catch (e) { }
+function applyColor(i) {
+  pcol = PCOL[i] ? i : 0;
+  for (let k = 0; k < PM; k++) {
+    COL[k] = COL0[k];
+    PN[k] = PN0[k];
+  }
+  COL[0] = PCOL[pcol].c;
+  if (pcol > 0 && pcol < PM) {
+    COL[pcol] = COL0[0];
+    PN[pcol] = 'Sarı';
+  }
+  TS[0].p = TS0P.replace('{RENK}', `Sen <b>${PCOL[pcol].n.toLocaleLowerCase('tr')}</b> renkli krallıksın; ${PN[1]}, ${PN[2]} ve ${PN[3]} botlara karşı oynuyorsun.`);
+}
+const TS0P = TS[0].p;
+// Menüdeki renk sırası. Tanıtım haritası açıksa renk hemen haritada görünür; süren oyunun rengi değişmez.
+function colRow() {
+  const o = document.getElementById('mnCol');
+  o.innerHTML = `<div class="mc-l">Krallığının rengi: <b style="--c:${PCOL[menuCol].c}">${PCOL[menuCol].n}</b></div><div class="mc-r" role="radiogroup" aria-label="Krallığının rengi">${PCOL.map((x, i) => `<button role="radio" aria-checked="${i == menuCol}" aria-label="${x.n}" data-c="${i}" class="${i == menuCol ? 'on' : ''}" style="--c:${x.c}"></button>`).join('')}</div>`;
+  o.querySelectorAll('[data-c]').forEach(b => b.onclick = () => {
+    menuCol = +b.dataset.c;
+    try {
+      localStorage.setItem('fetih_col', String(menuCol));
+    }
+    catch (e) { }
+    if (demo && !ONLINE) {
+      applyColor(menuCol);
+      ui();
+    }
+    colRow();
+  });
+}
 const SW = i => ONLINE && myG && i >= 0 && i < PM ? (i == 0 ? myG : i == myG ? 0 : i) : i;
 const netNow = () => NET ? NET.now() : Date.now();
 // ---- Oyun kaydı: oyun her an telefonun hafızasına yazılır; uygulama kapansa da kaldığın yerden devam edersin ----
 // Harita tohumdan yeniden üretilir, değişen her şey (sahiplik, asker, binalar, antlaşmalar, gemiler...) kayda girer.
 const SAVE_KEY = 'fetih_save';
-const SAVE_VARS = ['P', 'turn', 'phase', 'pool', 'rd', 'dr', 'dnx', 'over', 'NI', 'spyXp', 'spyMade', 'taxEvery', 'taxAuto', 'taxTip', 'taxMode', 'durL', 'durLP', 'durLN', 'playMs', 'lateOn', 'ext', 'mvCount', 'allyAsked', 'lastRef', 'lastCq',
+const SAVE_VARS = ['P', 'turn', 'phase', 'pool', 'rd', 'dr', 'dnx', 'over', 'NI', 'spyXp', 'spyMade', 'taxEvery', 'taxAuto', 'taxTip', 'taxMode', 'taxSt', 'taxRd', 'tMo', 'tSt', 'tRd', 'pcol', 'playMs', 'lateOn', 'ext', 'mvCount', 'allyAsked', 'lastRef', 'lastCq',
   'own', 'arm', 'cap', 'wall', 'bar', 'dep', 'tax', 'gold', 'ally', 'mn', 'att', 'won', 'pen', 'cat', 'catCd', 'archV', 'catXp', 'arch', 'shot', 'wt0', 'bp', 'tru', 'hp', 'hb', 'tcd', 'dk',
   'inc', 'ib', 'ik', 'rwhy', 'ord', 'ordT', 'ocd', 'rqcd', 'rqcd2', 'aspy', 'rcl', 'rcm', 'rst', 'rev', 'bt', 'tw', 'spy', 'miss', 'rv', 'twp', 'shS', 'shL', 'shUsed', 'sfire', 'away', 'awayL',
   'blk', 'mine', 'trA', 'tbm', 'tba', 'dmR', 'grT', 'grU', 'mvd', 'spl', 'ref', 'sup', 'ruin', 'incN', 'incR', 'NM', 'rfMark', 'gz', 'cav', 'cvU', 'bsp', 'bkn', 'bse', 'inv', 'kd', 'kyol', 'sdk', 'sdkR', 'kus', 'kuS', 'rsR', 'rsN', 'pcB', 'pcT', 'pcU', 'pcR', 'rin', 'rinA', 'harQ', 'harA', 'harL', 'spP'];
@@ -19848,6 +20055,7 @@ function loadGame() {
   MAPK = o.map in WMAPS || o.map == 'r' ? o.map : 'r';
   DIF = o.dif;
   loadSeed = o.seed;
+  applyColor(o.vars.pcol || 0);
   try {
     init();
   }
@@ -19862,6 +20070,9 @@ function loadGame() {
     if (k in o.vars)
       svSet[k](o.vars[k]);
   });
+  // Yıldızlardan önceki kayıtlar: Yüksek dayanıklılık 3 yıldız, öbürleri 1 yıldız sayılır.
+  if (!('taxSt' in o.vars))
+    taxSt = rd < 3 ? 0 : o.vars.durL == 2 && taxMode == 0 ? 3 : 1;
   SAVE_SETS.forEach(k => svSet[k](new Set(o.sets[k] || [])));
   supT.clear();
   (o.supT || []).forEach(x => supT.add(x));
@@ -20636,6 +20847,7 @@ function netLeave() {
     COL[i] = COL0[i];
     PN[i] = PN0[i];
   }
+  applyColor(menuCol);
   try {
     localStorage.removeItem('fetih_room');
   }
@@ -22218,7 +22430,7 @@ function gdData() {
     { id: 'tm', nm: 'Temel', in: 'Oyunun akışı ve savaşın kuralları.', it: [
       { ic: '🎯', nm: 'Amaç', ul: ['Haritadaki bütün devletleri yenmek. Bir devlet bütün bölgelerini kaybedince oyundan çıkar; başkentin düşmesi de büyük darbedir (aşağıya bak).', 'Sen <b>sarı</b> krallıksın; rakipler bottur.'] },
       { ic: '🔁', nm: 'Tur akışı', ul: ['<b>Takviye:</b> tur başında gelen askerleri bölgelerine dokunarak dağıt (ya da <b>Otomatik dağıt</b>).', '<b>Saldırı ve hamle:</b> bölgeni seç, düşmana dokun: saldır; kendi bölgene dokun: asker taşı.', '<b>İnşa:</b> kendi bölgene basılı tut: yapı paneli açılır.', 'Bitince <b>Turu bitir</b>; botlar sırayla oynar.'] },
-      { ic: '🎲', nm: 'Savaş ve zar', ul: ['Savaş zarla belirlenir; her turda zarı düşük kalan taraf 1 asker kaybeder. Çok askerle saldırmak kazanmayı kolaylaştırır.', 'Saldırıda bölgede en az 1 asker kalır; kazanırsan geri kalanı yeni bölgeye geçer.', 'Surlu bölgenin zarına sur seviyesi eklenir.', '<b>Asker dayanıklılığı:</b> halkı memnun bölgelerin askerleri daha az, yorgun bölgelerinki daha çok kayıp verir (haritada renkli).'] },
+      { ic: '🎲', nm: 'Savaş ve zar', ul: ['Savaş zarla belirlenir; her turda zarı düşük kalan taraf 1 asker kaybeder. Çok askerle saldırmak kazanmayı kolaylaştırır.', 'Saldırıda bölgede en az 1 asker kalır; kazanırsan geri kalanı yeni bölgeye geçer.', 'Surlu bölgenin zarına sur seviyesi eklenir.', '<b>Asker dayanıklılığı:</b> Cömert vergi sınır askerlerini zırhlandırır, Ağır vergi zayıflatır (Vergi sekmesinde haritada renkli).'] },
       { ic: '⚔️', nm: 'Fetih hakkı', ul: ['Her tur <b>3 fetih</b> yapabilirsin; istersen 5\'e çıkarabilirsin ama fazladan her fetih refahı %10 düşürür.', 'İsyanlı kendi bölgene asker göndermek de bir fetih hakkı harcar.'] },
       { ic: '❔', nm: 'Sis', ul: ['Rakip bölgelerdeki <b>"?"</b> asker sayısını bilmediğin anlamına gelir.', 'Casus, keşif gemisi ve gözetleme kulesi sisi kaldırır; müttefiklerinin bölgelerini her zaman görürsün.'] },
       { ic: '🏰', nm: 'Başkent', ul: [`Bölgeler dağıtıldıktan sonra kendi bölgelerinden birini başkent seçersin; botlar da gizlice seçer. Başkentler gizlidir; casusla bulunur.`, `İlk ${CAPT} tur başkentlere saldırılamaz.`, `Başkent düşünce: devletin toplam askeri 50'den azsa tamamen işgal edilir, 50 ve üstüyse ikiye bölünür.`, `Oyunda bir kez ${CMC} altınla başkentini başka bölgene taşıyabilirsin; sandığın da birlikte gelir.`] },
@@ -22250,7 +22462,7 @@ function gdData() {
     ] },
     { id: 'hk', nm: 'Yönetim', in: 'Altın, vergi, halkın refahı, isyanlar ve diğer devletlerle ilişkiler (diplomasi).', it: [
       { ic: '🪙', nm: 'Gelir', ul: [`Her tur: bölgelerinden temel gelir (en fazla ${INC0}), madenler ve vergi.`, 'Bir turda saldırıp hiç bölge alamazsan sonraki tur gelirin yarıya düşer.', `Herkes ${START_G} altınla başlar.`] },
-      { ic: '💰', nm: 'Vergi', ul: ['Kendi bölgene basılı tut → <b>Vergi</b>. Normalde 2 turda bir toplanır.', 'İç bölgeler 2 altın verebilir; sınır bölgelerinden 2 altın istersen halk kızar: refah düşer, isyan çıkabilir.', 'Vergiyi her tur toplamak daha çok altın getirir ama isyan riskini artırır.'] },
+      { ic: '💰', nm: 'Vergi', ul: ['Kendi bölgene basılı tut → <b>Vergi</b>. 2 turda bir ya da her tur toplanır.', '⭐ <b>Yıldızlar:</b> her toplamada 1 yıldız dolar (en fazla 3), ödülün büyür. Düzeni değiştirirsen sıfırlanır.', `Düzen <b>${TAXGAP} turda bir</b> değiştirilebilir. Botlar da aynı kurallarla oynar ama daha az yıldız alır (Kolay 0, Normal 1, Zor 2); bir rakibin bölgesine basılı tutunca vergisini görürsün.`, '🛡️ <b>Cömert</b> (her yer 1 altın): sınır askerlerin ok, mancınık ve topta yıldız başına %10 az ölür; 3 yıldızda savaşta da %10.', '⚔️ <b>Dengeli</b> (sınır 1, iç 2 altın): yıldız başına takviyen %10 artar.', `💰 <b>Ağır</b> (her yer 2 altın): yıldız başına her toplamada +${TXS_G} altın.`, { w: 'Ağır vergide sınır askerlerin okta %30, savaşta %10 daha çok ölür ve sınırlarda isyan çıkabilir (2 turda bir %5, her tur %15).' }, '<b>Her tur</b> toplarsan altının iki katına çıkar ama en fazla 1 yıldız dolar.'] },
       { ic: '😊', nm: 'Refah', ul: ['Saldırmadığın her tur <b>+8</b>.', 'Başarısız her saldırı <b>−4</b>, bir turda 3\'ten fazla her fetih <b>−10</b>.', { w: '%50\'nin altında kendiliğinden isyanlar çıkar; %20\'nin altında ülke ikiye bölünür.' }] },
       { ic: '🔥', nm: 'İsyan', ul: ['İsyan çıkınca oradaki askerler en yakın güvenli bölgeye çekilir.', 'Bastırmak için isyancılardan fazla asker taşı (bir fetih hakkı harcar). Süresi dolarsa bölge bağımsız bir devlet olur.', 'Aynı anda bağımsız olan bitişik bölgeler tek devlet olur; aynı ülkeden daha önce kopmuş bir devlete bitişikse ona katılır.', '<b>Kötü huylu isyan</b> her tur komşu bölgelere yayılır (en fazla 4 bölge).'] },
       { ic: '🤝', nm: 'İttifak', pr: ALC ? ALC : 'ücretsiz', ul: ['Rakip bölgesine basılı tut → diplomasi. Bot reddedebilir.', 'Müttefikinden asker, okçu ya da casus isteyebilir, ona saldırı emri verebilirsin.', `Müttefikine kendi askerinden takviye yollamak ücretsizdir (altınla ${SUP}).`, 'İttifaktan çıkmak ücretsizdir.'] },
@@ -22719,6 +22931,7 @@ try {
     MAPK = mk;
 }
 catch (e) { }
+applyColor(menuCol);
 init(true);
 showMenu(false);
 </script>
