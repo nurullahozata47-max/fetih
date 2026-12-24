@@ -1044,6 +1044,7 @@ button:focus-visible {
   font-size: 15px;
 }
 #alc,
+#mcq,
 #txg {
   position: fixed;
   inset: 0;
@@ -1361,9 +1362,21 @@ button:focus-visible {
   padding: 10px;
   font-weight: 800;
 }
+#mcY,
 #alcEnd {
   background: linear-gradient(180deg, #ffc955, #f2b134 55%, #dc9a1f);
   color: #12252e;
+}
+#mcN {
+  background: rgba(255, 255, 255, .08);
+  border: 2px solid rgba(255, 211, 107, .55);
+  color: #f4efe2;
+}
+#pop button.zon {
+  box-shadow: inset 0 0 0 2.5px #f2b134;
+}
+#pop button.zoff {
+  opacity: .72;
 }
 #alcGo {
   background: rgba(229, 86, 109, .18);
@@ -5235,7 +5248,7 @@ const durCls = t => {
     return 1;
   return [2, 1, 0][taxMod(p)];
 };
-const DURN = ['Zayıf', 'Normal', 'Zırhlı'];
+const DURN = ['Zayıf', 'Normal', 'Dayanıklı'];
 // Dayanıklılık oranları: Zayıf bölgede ok, mancınık ve top ateşi DURR (%30) fazla, savaş zarları DURB (%10) fazla kayıp
 // verir. Zırhlı bölgede ateş kaybı yıldız başına %10, 3 yıldızda savaş zarları da DURB (%10) azalır.
 const DURR = .3;
@@ -5299,7 +5312,7 @@ function taxStarUp() {
   const k = tStar();
   if (k <= o)
     return;
-  const w = taxMode == 0 ? `sınır askerlerin %${k * 10} zırhlı` : taxMode == 1 ? `takviyen %${k * 10} arttı` : `her toplamada +${k * TXS_G} altın`;
+  const w = taxMode == 0 ? `sınır askerlerin %${k * 10} dayanıklı` : taxMode == 1 ? `takviyen %${k * 10} arttı` : `her toplamada +${k * TXS_G} altın`;
   hl += ` ⭐ ${TXN[taxMode]} vergi ${stars(k, tCap())}: ${w}.` + (taxMode == 2 && !o ? ' Ama sınır askerlerin zayıfladı.' : '');
   if (cap[0] >= 0)
     fl.push({ t: cap[0], dx: 0, dy: -46, txt: `${stars(k, tCap())} ${TXN[taxMode]}`, col: DURC[taxMode == 0 ? 2 : taxMode == 1 ? 1 : 0], t0: performance.now() + 900 });
@@ -5308,6 +5321,14 @@ function taxStarUp() {
 }
 // Ok, mancınık ve top kaybını dayanıklılığa göre ayarlar: Zırhlı → yıldız başına %10 az (hiç değilse 1), Zayıf → %30 fazla.
 function arrowLoss(t, k) {
+  k = arrowLoss0(t, k);
+  let z = Math.max(0, k - Math.max(0, arm[t] - (zrh[t] || 0)));
+  for (; z > 0; z--)
+    if (Math.random() < ZSH)
+      k--;
+  return k;
+}
+function arrowLoss0(t, k) {
   if (k <= 0)
     return 0;
   const c = durCls(t);
@@ -5332,11 +5353,11 @@ function taxInfo(m, e) {
   const g = L.reduce((a, u) => a + (m == 0 ? 1 : m == 2 ? 2 : isBorder(u) ? 1 : 2), 0);
   const n = 3 + (L.length >> 2);
   const M = e == 1 ? 1 : 3;
-  const st = [1, 2, 3].map(k => m == 0 ? `%${k * 10} zırh` : m == 1 ? `+${taxMen(n, k)} asker` : `+${k * TXS_G} altın`);
+  const st = [1, 2, 3].map(k => m == 0 ? `%${k * 10} koruma` : m == 1 ? `+${taxMen(n, k)} asker` : `+${k * TXS_G} altın`);
   const ev = e == 1 ? 'Her tur' : '2 turda bir';
   const F = [
     { ic: '🛡️', c: DURC[2], h: 'Az vergi, dayanıklı asker', p: [`Sınır askerlerin ok, mancınık ve topta <b>%${M * 10}</b>'a kadar daha az ölür.`, ...(M == 3 ? ['3 yıldızda savaşta da <b>%10</b> daha az ölür.'] : []), 'Sınırlarda vergi isyanı çıkmaz.'], m: [`En az altın: ${ev.toLowerCase()} <b>${g}</b>.`] },
-    { ic: '⚔️', c: DURC[1], h: 'Orta vergi, kalabalık ordu', p: [`Her tur en fazla <b>+${taxMen(n, M)}</b> takviye asker (${n} yerine ${n + taxMen(n, M)}).`, 'Sınırlarda vergi isyanı çıkmaz.'], m: [`Askerlerin zırhlanmaz. Altın orta: ${ev.toLowerCase()} <b>${g}</b>.`] },
+    { ic: '⚔️', c: DURC[1], h: 'Orta vergi, kalabalık ordu', p: [`Her tur en fazla <b>+${taxMen(n, M)}</b> takviye asker (${n} yerine ${n + taxMen(n, M)}).`, 'Sınırlarda vergi isyanı çıkmaz.'], m: [`Askerlerin dayanıklılık kazanmaz. Altın orta: ${ev.toLowerCase()} <b>${g}</b>.`] },
     { ic: '💰', c: DURC[0], h: 'Çok vergi, dolu hazine', p: [`En çok altın: ${ev.toLowerCase()} <b>${g + TXS_G}</b>${M == 3 ? `, 3 yıldızda <b>${g + 3 * TXS_G}</b>` : ''}.`], m: ['Sınır askerlerin okta %30, savaşta %10 daha çok ölür.', `Her toplamada ${nB} sınırının her birinde <b>%${e == 1 ? 15 : 5}</b> isyan ihtimali.`] }
   ][m];
   return { ...F, st, M };
@@ -9530,6 +9551,16 @@ function init(noDraft, seed) {
     pzb.classList.remove('on');
     pzb.hidden = !!ONLINE;
   }
+  zrh = Array(N).fill(0);
+  zp = Array(N).fill(0);
+  gst = Array(N).fill(0);
+  zO = null;
+  alN = Array(PM).fill(0);
+  gvN = Array(PM).fill(0);
+  atkA = Array(PM).fill(0);
+  ecd = Array(PM).fill(0);
+  mqR = Array(PM).fill(0);
+  nAl = -1;
   sdk = Array(N).fill(-1);
   sdkR = Array(N).fill(0);
   bsp = [];
@@ -9643,10 +9674,7 @@ function start(p) {
   // Dengeli vergi: yıldızlara göre fazladan takviye.
   const gMen = taxMod(p) == 1 && starOf(p) ? taxMen(pool, starOf(p)) : 0;
   pool += gMen;
-  bar.forEach((b, t) => {
-    if (b && own[t] == p && !inc[t])
-      arm[t] += 2 * b + (kh(p, 1) ? 1 : 0);
-  });
+  barracks(p);
   // Gönüllüler (Halk yolu): refah %85 ve üstündeyse başkente 2 gönüllü asker katılır.
   if (kh(p, 6) && ref[p] >= 85 && cap[p] >= 0 && own[cap[p]] == p && !inc[cap[p]]) {
     arm[cap[p]] += 2;
@@ -9693,6 +9721,7 @@ function start(p) {
   }
   if (p == 0 && !ONLINE) {
     treaties();
+    zfixAll();
     spyHome();
   }
   if (ONLINE)
@@ -9900,10 +9929,413 @@ function next() {
   start(turn);
 }
 // ======================================================================
+// ZIRHLI ASKER VE MÜTTEFİKTEKİ ASKERLER
+// ======================================================================
+// zrh[t]: bölgedeki zırhlı sayısı (arm[t] toplamının içinde). zp[t]: 1 ise sv3 kışla zırhlı üretir.
+// gst[t]: müttefik bölgesinde duran, oyuncunun gönderdiği askerler (arm[t] toplamının içinde, sadece savunur).
+// Kayıplarda ve yürüyüşlerde önce normal askerler gider; zırhlılar yerinde kalır.
+const ZC = 5;
+const ZMAX = 15;
+const ZSH = .3;
+const MRC = 2;
+const ETR = 99;
+let zrh = [];
+let zp = [];
+let gst = [];
+let zO = null;
+let alN = Array(8).fill(0);
+let gvN = Array(8).fill(0);
+let atkA = Array(8).fill(0);
+let ecd = Array(8).fill(0);
+let mqR = Array(8).fill(0);
+let nAl = -1;
+// Bölge el değiştirdiyse zırhlılar ve misafir askerler silinir; toplam azaldıysa sayıları toplama uydurulur.
+function zfix1(t) {
+  if (!zO || zO.length != N)
+    zO = own.slice();
+  if (zO[t] != own[t]) {
+    zO[t] = own[t];
+    zrh[t] = zp[t] = gst[t] = 0;
+  }
+  zrh[t] = Math.max(0, Math.min(zrh[t] || 0, ZMAX, arm[t]));
+  gst[t] = Math.max(0, Math.min(gst[t] || 0, arm[t]));
+}
+function zfixAll() {
+  if (!own || !arm || dr || demo)
+    return;
+  for (let t = 0; t < N; t++) {
+    zfix1(t);
+    // İttifak bittiyse askerlerin en yakın bölgene döner.
+    if (gst[t] > 0 && !ONLINE && !(own[t] > 0 && own[t] < P && isAlly(0, own[t])))
+      guestHome(t);
+  }
+}
+const held = t => (zrh[t] || 0) + (gst[t] || 0);
+// Yürüyüşe çıkabilecek normal asker sayısı (zırhlı varsa bölge boş kalmaz, normallerin hepsi gidebilir).
+const mvN = t => zrh[t] ? Math.max(0, arm[t] - zrh[t]) : arm[t] - 1;
+// Karadan saldırıya gidecek asker: önce normaller. Hiç normal yoksa zırhlılar saldırır (zarları 1 düşük).
+const atkN = t => {
+  const n = arm[t] - (gst[t] || 0);
+  return zrh[t] && n - zrh[t] >= 1 ? n - zrh[t] : Math.max(0, n - 1);
+};
+const onlyZ = t => zrh[t] > 0 && arm[t] - (gst[t] || 0) - zrh[t] < 1;
+// Bölgedeki k askerin ayrılmasında zırhlıları da yanında götürür (geri çekilme).
+function zMv(a, b) {
+  zfix1(a);
+  zfix1(b);
+  zrh[b] = Math.min(ZMAX, zrh[b] + zrh[a]);
+  zrh[a] = 0;
+}
+// Müttefikteki askerlerin eve dönüşü.
+function guestHome(t) {
+  const k = gst[t];
+  gst[t] = 0;
+  let b = -1;
+  for (let u = 0; u < N; u++)
+    if (own[u] == 0 && !(inc[u] > 0) && (b < 0 || HD[t][u] < HD[b][t]))
+      b = u;
+  if (b < 0 || k < 1)
+    return 0;
+  arm[t] = Math.max(1, arm[t] - k);
+  arm[b] += k;
+  const now = performance.now();
+  const dur = 900 + Math.min(900, HD[t][b] * 140);
+  nav.push({ k: 'march', x0: cen[t][0] * S, y0: cen[t][1] * S, x1: cen[b][0] * S, y1: cen[b][1] * S, n: Math.min(10, k), col: COL[0], t0: now, dur });
+  fl.push({ t: b, dx: 0, txt: `+${k} döndü`, col: '#fff', t0: now + dur });
+  hl += ` ${k} askerin ${NM[t]} bölgesinden ${NM[b]} bölgene döndü.`;
+  return k;
+}
+// Kışla üretimi: sv3 kışlada zırhlı seçiliyse parası yettiğince ve sınır dolana kadar zırhlı üretir, kalanı normaldir.
+function barracks(p) {
+  let paid = 0;
+  zBot(p);
+  bar.forEach((b, t) => {
+    if (!b || own[t] != p || inc[t])
+      return;
+    zfix1(t);
+    const n = 2 * b + (kh(p, 1) ? 1 : 0);
+    arm[t] += n;
+    if (b < 3 || !zp[t])
+      return;
+    const lim = p > 0 && !HUM.has(p) && DIF < 2 ? 8 : ZMAX;
+    const k = Math.max(0, Math.min(n, lim - zrh[t], Math.floor(gold[p] / ZC)));
+    if (k <= 0)
+      return;
+    zrh[t] += k;
+    gold[p] -= k * ZC;
+    paid += k * ZC;
+    if (p == 0) {
+      fl.push({ t, dx: 0, dy: 30, txt: `🛡 +${k} zırhlı`, col: '#dfe7ea', t0: performance.now() + 700 });
+      hl += ` 🛡 ${NM[t]}: ${k} zırhlı asker (−${k * ZC} altın).${zrh[t] >= ZMAX ? ` Sınır doldu (${ZMAX}), kışla normal asker üretecek.` : ''}`;
+    }
+  });
+  return paid;
+}
+// Botlar (Normal ve Zor): sınırdaki en değerli sv3 kışlasında, parası boldan zırhlı üretir.
+function zBot(p) {
+  if (p == 0 || HUM.has(p) || TUT || ONLINE)
+    return;
+  const L = [...Array(N).keys()].filter(t => own[t] == p && bar[t] >= 3 && !inc[t]);
+  L.forEach(t => zp[t] = 0);
+  if (DIF == 0 || gold[p] < 40)
+    return;
+  const v = t => (mn[t] || 0) * 2 + (cap[p] == t ? 3 : 0) + (dep[t] || 0);
+  const b = L.filter(isBorder2(p)).sort((x, y) => v(y) - v(x))[0];
+  if (b != null)
+    zp[b] = 1;
+}
+const isBorder2 = p => t => [...adj[t]].some(u => own[u] != p && own[u] != NEU && !friend(p, own[u]));
+// Evet / hayır sorusu (oyunun üstünde kart).
+function askBox(mark, h, p, yes, no) {
+  return new Promise(r => {
+    const o = document.createElement('div');
+    o.id = 'mcq';
+    o.innerHTML = `<div class="alc-in"><div class="alc-mark">${mark}</div><h2>${h}</h2><p>${p}</p><button id="mcY">${yes}</button><button id="mcN">${no}</button></div>`;
+    document.body.appendChild(o);
+    const end = v => {
+      o.remove();
+      r(v);
+    };
+    o.querySelector('#mcY').onclick = () => end(true);
+    o.querySelector('#mcN').onclick = () => end(false);
+  });
+}
+// Paralı asker teklifi: müttefik, bölgesinde duran askerlerinle bir hedefi alabileceğini görürse asker başına MRC altın önerir.
+async function mercAsk(p) {
+  if (ONLINE || TUT || demo || over || !isAlly(0, p) || rd < mqR[p])
+    return;
+  let best = null;
+  let bs = 1;
+  for (let a = 0; a < N; a++) {
+    if (own[a] != p || !(gst[a] > 0) || inc[a] || gold[p] < gst[a] * MRC)
+      continue;
+    const F = arm[a] - Math.max(1, zrh[a]);
+    adj[a].forEach(t => {
+      if (own[t] == p || friend(p, own[t]) || friend(0, own[t]) || own[t] == 0 || pcNo(p, own[t]) || prot(t) || wall[t] > 0)
+        return;
+      const sc = F - est(p, t) - (zrh[t] ? zrh[t] * .4 : 0) + (own[t] == ord[p] ? 2 : 0) - (own[t] == NEU ? 1 : 0);
+      // Kendi askeri yetiyorsa seninkileri istemez.
+      if (sc > bs && atkN(a) - est(p, t) < 2) {
+        bs = sc;
+        best = [a, t];
+      }
+    });
+  }
+  if (!best)
+    return;
+  const [a, t] = best;
+  const k = gst[a];
+  await camShow(a, t);
+  const who = own[t] == NEU ? 'bağımsız' : PN[own[t]] + ' krallığının';
+  const ok = await askBox('🪙', `${PN[p]} askerlerini istiyor`, `<b>${NM[a]}</b> bölgesindeki <b>${k} askerinle</b> ${who} <b>${NM[t]}</b> bölgesine saldıracak. Asker başına ${MRC} altın, toplam <b>${k * MRC} altın</b> öder. Kabul edersen bu askerler artık onun olur.`, `Kabul et (+${k * MRC} altın)`, 'Reddet, savunmada kalsınlar');
+  if (!ok) {
+    mqR[p] = rd + 3;
+    hl += ` ${PN[p]} askerlerinle saldırmak istedi, izin vermedin.`;
+    return;
+  }
+  mqR[p] = rd + 1;
+  gold[p] -= k * MRC;
+  gold[0] += k * MRC;
+  const lost = clampGold(0);
+  gst[a] = 0;
+  fl.push({ t: a, dx: 0, dy: -20, txt: `+${k * MRC} altın`, col: '#ffd36b', t0: performance.now() });
+  snd('coin', null, .6);
+  hl += ` 🪙 ${PN[p]}, ${k} askerin için ${k * MRC} altın ödedi${lost ? ` (${lost} altını sandığa sığmadı)` : ''}.`;
+  ui();
+  await sleep(500);
+  const w = await battle(a, t, false, null);
+  hl += ` ${NM[t]} saldırısı ${w ? 'başarılı oldu' : 'püskürtüldü'}.`;
+  ui();
+  await sleep(300);
+}
+// ---- Oyun sonuna kadar ittifak ----
+const eter = q => ally[q] >= 90 && !tru[q];
+// Kabul ihtimali: birlikte geçen turlar ve gönderdiğin askerler artırır; ona saldırmış olman ve çok büyümen düşürür.
+const eterCh = q => Math.max(.05, .35 + (alN[q] >= 3 ? .15 : 0) + (gvN[q] > 0 ? .2 : 0) - (atkA[q] ? .3 : 0) - (cnt(0) > cnt(q) * 1.5 ? .15 : 0));
+const eterWhy = q => [alN[q] >= 3 ? '✓ 3 turdan uzun süredir müttefiksiniz' : '✗ henüz yeni müttefiksiniz (3 tur olunca artar)', gvN[q] > 0 ? '✓ ona asker gönderdin' : '✗ ona hiç asker göndermedin', atkA[q] ? '✗ bu oyunda ona saldırdın' : '', cnt(0) > cnt(q) * 1.5 ? '✗ ondan çok daha büyüksün' : ''].filter(Boolean).join(', ');
+function eterMake(q) {
+  ally[q] = ETR;
+  tru[q] = 0;
+  allyAnim(q, true);
+  if (capVis(cap[q]))
+    pulse(cap[q], '#3fb98a');
+  Mus.jingle('ally');
+  $('log').textContent = `♾️ ${PN[q]} ile oyunun sonuna kadar müttefiksiniz.`;
+}
+function eterOffer(q) {
+  if (!isAlly(0, q) || eter(q) || rd < ecd[q])
+    return;
+  if (Math.random() < eterCh(q))
+    eterMake(q);
+  else {
+    ecd[q] = rd + 3;
+    $('log').textContent = `${PN[q]} oyun sonuna kadar ittifakı reddetti. Şimdiki ittifakınız sürüyor; 3 tur sonra yeniden sorabilirsin.`;
+  }
+}
+async function eterAsk(q) {
+  if (turn != 0 || busy || over || paused || !isAlly(0, q) || eter(q) || document.getElementById('mcq') || document.getElementById('kdp') && !document.getElementById('kdp').hidden)
+    return;
+  ecd[q] = rd + 4;
+  const ok = await askBox('♾️', `${PN[q]} kalıcı ittifak istiyor`, `Oyunun sonuna kadar birbirinize saldırmazsınız. Haritada ikiniz kalırsanız birlikte kazanabilirsiniz. Sonradan sen bozarsan refahın %15 düşer ve 5 tur kimse seninle ittifak kurmaz.`, 'Kabul et', 'Şimdilik hayır');
+  if (ok && isAlly(0, q))
+    eterMake(q);
+  ui();
+}
+// ---- Zırhlı asker çizimi (kule kalkanı) ----
+function zirhFig(g, x, y, dir, col, sc, s) {
+  const K = '#10222b';
+  const P2 = (a, f, w) => {
+    g.beginPath();
+    a.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]));
+    g.closePath();
+    g.fillStyle = f;
+    g.fill();
+    if (w) {
+      g.strokeStyle = K;
+      g.lineWidth = w;
+      g.stroke();
+    }
+  };
+  g.save();
+  g.translate(x, y);
+  g.scale(dir * sc, sc);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.fillStyle = 'rgba(0,0,0,.25)';
+  g.beginPath();
+  g.ellipse(1, 11.5, 7.5, 2, 0, 0, 7);
+  g.fill();
+  for (const q of [-2, 2]) {
+    g.strokeStyle = K;
+    g.lineWidth = 4.2;
+    g.beginPath();
+    g.moveTo(0, 3);
+    g.lineTo(q, 10);
+    g.stroke();
+    g.strokeStyle = '#8c9aa3';
+    g.lineWidth = 2.8;
+    g.stroke();
+  }
+  g.translate(0, Math.sin(s * 2 + x) * .25);
+  // Mızrak
+  g.strokeStyle = K;
+  g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(-5.5, 10);
+  g.lineTo(-5.5, -17);
+  g.stroke();
+  g.strokeStyle = '#8a5a33';
+  g.lineWidth = 1.1;
+  g.stroke();
+  P2([[-5.5, -22], [-3.7, -17.5], [-5.5, -15.5], [-7.3, -17.5]], '#e6edf0', .7);
+  // Gövde zırhı ve etek
+  P2([[-4.6, -5], [4.6, -5], [4, 5], [-4, 5]], '#aebbc3', .8);
+  P2([[-4.4, 1], [4.4, 1], [4.8, 6], [-4.8, 6]], col, .6);
+  g.fillStyle = '#d8e1e5';
+  g.fillRect(-2.6, -4, 1.6, 4.4);
+  for (const q of [-4.9, 4.9]) {
+    g.beginPath();
+    g.arc(q, -3.6, 2.3, 0, 7);
+    g.fillStyle = '#c3ced4';
+    g.fill();
+    g.strokeStyle = K;
+    g.lineWidth = .7;
+    g.stroke();
+  }
+  // Miğfer ve sorguç
+  g.beginPath();
+  g.moveTo(-3.6, -5.4);
+  g.lineTo(-3.6, -9.5);
+  g.quadraticCurveTo(0, -14.6, 3.8, -9.5);
+  g.lineTo(3.8, -5.4);
+  g.closePath();
+  g.fillStyle = '#b8c5cc';
+  g.fill();
+  g.strokeStyle = K;
+  g.lineWidth = .8;
+  g.stroke();
+  g.fillStyle = K;
+  g.fillRect(-.6, -9, 4.6, 1.2);
+  g.fillRect(1.6, -8.6, .8, 2.6);
+  g.fillStyle = col;
+  g.lineWidth = .6;
+  g.beginPath();
+  g.moveTo(2.6, -11);
+  g.quadraticCurveTo(2.4, -15.6, -1.4, -15.4);
+  g.quadraticCurveTo(-5.4, -14.8, -4.8, -8);
+  g.lineTo(-3.4, -8.6);
+  g.quadraticCurveTo(-3.2, -12, .2, -12.3);
+  g.quadraticCurveTo(1.6, -12, 2.6, -11);
+  g.closePath();
+  g.fill();
+  g.stroke();
+  // Kule kalkanı
+  P2([[.2, -5.5], [9, -5.5], [9, 8.5], [4.6, 10], [.2, 8.5]], '#dfe7ea', .9);
+  P2([[1.4, -4.2], [7.8, -4.2], [7.8, 7.6], [4.6, 8.6], [1.4, 7.6]], col, 0);
+  g.fillStyle = '#fff';
+  g.fillRect(4, -4, 1.2, 12);
+  g.fillRect(1.6, .8, 6, 1.2);
+  g.beginPath();
+  g.arc(4.6, 1.4, 1.7, 0, 7);
+  g.fillStyle = '#dfe7ea';
+  g.fill();
+  g.strokeStyle = K;
+  g.lineWidth = .6;
+  g.stroke();
+  g.restore();
+}
+// Zırhlıların haritadaki yeri: asker sayısının iki yanı; yapı varsa ya da bölge darsa en yakın boş nokta (yoksa sadece kalkan rozeti).
+const ZFT = [-11, -20, 13, 14];
+function zSpots(t) {
+  const L = layout(t);
+  if (L.z)
+    return L.z;
+  const X = cen[t][0] * S;
+  const Y = cen[t][1] * S;
+  const used = [[X - 13, Y - 13, X + 13, Y + 13], [X + 6, Y - 24, X + 26, Y - 2]];
+  if (cap.includes(t))
+    used.push([X - 10, Y - 33, X + 10, Y - 13]);
+  for (const k in L)
+    if (FOOT[k])
+      FOOT[k].forEach(([a, b, c2, d]) => used.push([L[k][0] + a * L[k][2], L[k][1] + b * L[k][2], L[k][0] + c2 * L[k][2], L[k][1] + d * L[k][2]]));
+  const inR = (x, y) => {
+    const a = Math.floor(x / S);
+    const b = Math.floor(y / S);
+    return a >= 0 && b >= 0 && a < W && b < H && cell[b * W + a] == t;
+  };
+  const res = [];
+  for (const dir of [-1, 1]) {
+    let best = null;
+    let bd2 = 40 * 40;
+    for (const [x, y] of regPts[t]) {
+      const d = (x - X - dir * 28) ** 2 + (y - Y - 6) ** 2;
+      if (d >= bd2 || (x - X) * dir < -6)
+        continue;
+      const r = dir > 0 ? [x + ZFT[0], y + ZFT[1], x + ZFT[2], y + ZFT[3]] : [x - ZFT[2], y + ZFT[1], x - ZFT[0], y + ZFT[3]];
+      if (![[r[0], r[1] + 8], [r[2], r[1] + 8], [r[0], r[3]], [r[2], r[3]], [x, y]].every(q => inR(q[0], q[1])) || used.some(R => r[0] < R[2] && r[2] > R[0] && r[1] < R[3] && r[3] > R[1]))
+        continue;
+      bd2 = d;
+      best = [x, y, dir, r];
+    }
+    if (best) {
+      res.push(best);
+      used.push(best[3]);
+    }
+  }
+  return (L.z = res);
+}
+function drawZirh(s) {
+  if (demo || dr || !zrh.length)
+    return;
+  for (let t = 0; t < N; t++)
+    if (zrh[t] > 0 && Vg.has(t) && own[t] != NEU && !(inc[t] > 0))
+      zSpots(t).slice(0, zrh[t] > 1 ? 2 : 1).forEach(([x, y, d]) => zirhFig(g, x, y, d, COL[own[t]], 1.15, s));
+}
+// Asker sayısının yanındaki kalkan rozeti (zırhlı sayısı) ve müttefikteki askerlerinin sarı rozeti.
+function zBadge(t, x, y) {
+  c.save();
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  if (zrh[t] > 0) {
+    const X = x + 16;
+    const Y = y - 12;
+    c.beginPath();
+    c.moveTo(X - 9, Y - 8);
+    c.quadraticCurveTo(X, Y - 11, X + 9, Y - 8);
+    c.quadraticCurveTo(X + 9, Y + 5, X, Y + 11);
+    c.quadraticCurveTo(X - 9, Y + 5, X - 9, Y - 8);
+    c.fillStyle = '#dfe7ea';
+    c.fill();
+    c.lineWidth = 1.8;
+    c.strokeStyle = '#10222b';
+    c.stroke();
+    c.fillStyle = '#10222b';
+    c.font = 'bold 11px sans-serif';
+    c.fillText(zrh[t], X, Y);
+  }
+  if (gst[t] > 0) {
+    c.beginPath();
+    c.arc(x - 16, y - 11, 9, 0, 7);
+    c.fillStyle = COL[0];
+    c.fill();
+    c.lineWidth = 1.8;
+    c.strokeStyle = '#10222b';
+    c.stroke();
+    c.fillStyle = '#10222b';
+    c.font = 'bold 11px sans-serif';
+    c.fillText(gst[t], x - 16, y - 10.5);
+  }
+  c.restore();
+}
+// ======================================================================
 // 7. SAVAŞ VE FETİH
 // ======================================================================
 // a bölgesinden t bölgesine saldırı. F verilirse sadece F asker savaşır (gemi çıkarması).
 async function battle(a, t, sea, F) {
+  zfix1(a);
+  zfix1(t);
+  if (own[a] == 0 && own[t] < P)
+    atkA[own[t]] = 1;
   await camShow(a, t);
   // Barış satın aldığın bota kendin saldırırsan barış bozulur.
   if (pcU[own[t]] >= rd && pcB[own[t]] == own[a]) {
@@ -9930,7 +10362,7 @@ async function battle(a, t, sea, F) {
   }
   // Surlu bölge: sv1 en az 10, sv2 en az 15 askerle saldırılabilir ve surlar her zaman aşılamaz.
   if (wall[t] > 0) {
-    const F0 = F != null ? F : arm[a] - 1;
+    const F0 = F != null ? F : atkN(a);
     if (F0 < (wall[t] >= 2 ? WALLMIN : WALLMIN1)) {
       if (own[a] == 0)
         $('log').textContent = `Mancınıklar ${NM[t]} surlarını yıkamadı. Bu surlara en az ${wall[t] >= 2 ? WALLMIN : WALLMIN1} askerle saldırabilirsin; mancınıklar hazır olunca yeniden dene.`;
@@ -9978,7 +10410,13 @@ async function battle(a, t, sea, F) {
     F = Math.max(0, Math.min(F, arm[a] - 1));
     arm[a] -= F;
   }
-  let A = F != null ? F : arm[a] - 1;
+  zfix1(a);
+  zfix1(t);
+  // Zırhlılar: savunanda en son onlar kalır ve kalkanları darbeyi ZSH ihtimalle durdurur; saldıranda sadece zırhlı varsa zarı 1 düşer.
+  const zA = F == null && onlyZ(a);
+  const zD = zrh[t];
+  let zB = 0;
+  let A = F != null ? F : atkN(a);
   let D = arm[t];
   const sent = A;
   // Kılıç Hakkı: savaşın başındaki savunan sayısı (kazanılırsa yarısı esir düşer).
@@ -9994,17 +10432,21 @@ async function battle(a, t, sea, F) {
   if (cvB && showB)
     fl.push({ t, dx: 0, dy: -18, txt: '🐎 Sürpriz hücum!', col: '#ffe08a', t0: performance.now() });
   while (A > 0 && D > 0) {
-    const x = Math.ceil(Math.random() * 6);
+    const x = Math.ceil(Math.random() * 6) - (zA ? 1 : 0);
     const y = Math.ceil(Math.random() * 6) + wall[t] - (cvB && rn++ < SURP ? 1 : 0);
     if (HUM.has(own[a]) && DIF < 2 ? x >= y : x > y)
-      D = Math.max(0, D - hit(dD, sD));
+      for (let i = hit(dD, sD); i > 0 && D > 0; i--)
+        if (D <= zD && Math.random() < ZSH)
+          zB++;
+        else
+          D--;
     else
       A = Math.max(0, A - hit(dA, sA));
   }
   const w = D == 0;
   if (bfx) {
     // Hücum: saldıranlar koşar, sınırda savunanlarla çarpışır; kazanan taraf ayakta kalır.
-    const A0 = F != null ? F : arm[a] - 1;
+    const A0 = F != null ? F : atkN(a);
     const mine0 = own[a] == 0 || own[t] == 0;
     // Savaş her zaman hedefin sınırında olur: saldırı uzaktaki bir bölgeden başlasa bile sahne,
     // hedefe komşu olan kendi (ya da müttefik) bölgenle hedefin ortak sınırında oynar.
@@ -10034,7 +10476,9 @@ async function battle(a, t, sea, F) {
     if (showB)
       fl.push({ t: a, dx: 0, dy: -18, txt: '🐎 Süvari düştü', col: '#ff8a8a', t0: performance.now() });
   }
-  $('log').textContent = `${PN[own[a]]}: ${NM[a]} → ${NM[t]} ${w ? 'fethedildi' : 'savunuldu'}${cvDead && (own[a] == 0 || own[t] == 0) ? ' (1 süvari savaşta düştü)' : ''}${k1 + k2 > 0 ? ` (okçu desteği: ${visSet().has(t) ? k1 : '?'} savunucu, ${k2} saldıran vuruldu)` : ''}`;
+  $('log').textContent = `${PN[own[a]]}: ${NM[a]} → ${NM[t]} ${w ? 'fethedildi' : 'savunuldu'}${cvDead && (own[a] == 0 || own[t] == 0) ? ' (1 süvari savaşta düştü)' : ''}${k1 + k2 > 0 ? ` (okçu desteği: ${visSet().has(t) ? k1 : '?'} savunucu, ${k2} saldıran vuruldu)` : ''}${zB && (own[a] == 0 || own[t] == 0) ? ` 🛡 Zırhlıların kalkanı ${zB} darbeyi durdurdu.` : ''}${zA && own[a] == 0 ? ' Zırhlılar saldırıda ağır kaldı (zar −1).' : ''}`;
+  if (zB && showB)
+    fl.push({ t, dx: 0, dy: 22, txt: `🛡 ${zB} darbe durdu`, col: '#dfe7ea', t0: performance.now() + 250 });
   if (w) {
     const old = own[t];
     const me = own[a];
@@ -10112,6 +10556,9 @@ async function battle(a, t, sea, F) {
         $('log').textContent += ` Süvarilerin ${NM[t]} bölgesini yağmaladı: +${yg} altın.`;
     }
     arm[t] = A;
+    zO[t] = me;
+    zp[t] = gst[t] = 0;
+    zrh[t] = zA ? Math.min(A, ZMAX) : 0;
     // Kılıç Hakkı (Ordu özel gücü): öldürülen savunanların yarısı esir düşüp fatihin ordusuna katılır.
     if (ku(me, 0) && D0k >= 2) {
       const pr = Math.floor(D0k / 2);
@@ -10120,7 +10567,8 @@ async function battle(a, t, sea, F) {
         fl.push({ t, dx: 0, dy: 16, txt: `🗡️ +${pr} esir`, col: '#ffe08a', t0: performance.now() + 700 });
     }
     if (F == null)
-      arm[a] = 1;
+      arm[a] = Math.max(1, arm[a] - sent);
+    zfix1(a);
     if (wall[t])
       makeRuin(t, a, wall[t], COL[me], me);
     wall[t] = 0;
@@ -10158,8 +10606,10 @@ async function battle(a, t, sea, F) {
   }
   else {
     if (F == null)
-      arm[a] = 1;
+      arm[a] = Math.max(1, arm[a] - sent);
+    zfix1(a);
     arm[t] = D;
+    zfix1(t);
     // Düzenli geri çekilme (Ordu yolu): saldıranların dörtte biri ölmeyip geri döner.
     const rb = kh(own[a], 0) ? Math.floor(sent / 4) : 0;
     if (rb > 0) {
@@ -10188,7 +10638,7 @@ async function swordCounter(a, t) {
       return false;
     fr = cand.sort((x, y) => (HD[a][x] - HD[a][y]) || (arm[x] - arm[y]))[0];
   }
-  if (own[fr] != o || wall[fr] > 0 || cap[o] == fr || prot(fr) || inc[fr])
+  if (own[fr] != o || wall[fr] > 0 || cap[o] == fr || prot(fr) || inc[fr] || zrh[fr] >= 5)
     return false;
   const n = arm[fr];
   const go = Math.max(1, Math.floor(arm[t] / 2));
@@ -10205,6 +10655,7 @@ async function swordCounter(a, t) {
   const back = [...adj[fr]].filter(u => own[u] == o && !inc[u]).sort((x, y) => arm[y] - arm[x])[0];
   if (back != null && n > 0) {
     arm[back] += n;
+    zMv(fr, back);
     if (vis)
       nav.push({ k: 'march', x0: cen[fr][0] * S, y0: cen[fr][1] * S, x1: cen[back][0] * S, y1: cen[back][1] * S, n: Math.min(10, n), col: COL[o], t0: performance.now(), dur: 800 });
   }
@@ -10262,7 +10713,7 @@ async function cavCounter(a, t) {
       return;
     fr = cand.sort((x, y) => (HD[a][x] - HD[a][y]) || (arm[x] - arm[y]))[0];
   }
-  if (own[fr] != o || wall[fr] > 0 || cap[o] == fr || prot(fr) || inc[fr])
+  if (own[fr] != o || wall[fr] > 0 || cap[o] == fr || prot(fr) || inc[fr] || zrh[fr] >= 5)
     return;
   const n = arm[fr];
   const vis = q == 0 || o == 0 || Vg.has(t) || Vg.has(fr);
@@ -10285,6 +10736,7 @@ async function cavCounter(a, t) {
   const back = [...adj[fr]].filter(u => own[u] == o && !inc[u]).sort((x, y) => arm[y] - arm[x])[0];
   if (back != null && n > 0) {
     arm[back] += n;
+    zMv(fr, back);
     if (vis)
       nav.push({ k: 'march', x0: cen[fr][0] * S, y0: cen[fr][1] * S, x1: cen[back][0] * S, y1: cen[back][1] * S, n: Math.min(10, n), col: COL[o], t0: performance.now(), dur: 800 });
   }
@@ -10613,6 +11065,7 @@ function retreat(t) {
   if (best < 0)
     return;
   arm[best] += k;
+  zMv(t, best);
   arm[t] = 1;
   const now = performance.now();
   nav.push({ k: 'march', x0: cen[t][0] * S, y0: cen[t][1] * S, x1: cen[best][0] * S, y1: cen[best][1] * S, n: Math.min(10, k), col: COL[p], t0: now, dur: 900 + Math.min(600, HD[t][best] * 120) });
@@ -10841,7 +11294,7 @@ async function marchFront(p, ct) {
     if (isF(u) || u == ivU || !dst.has(u))
       continue;
     // Kolay modda botlar fazlalığın yarısını yollar (oyuncunun müttefikleri hep tamamını).
-    let n = arm[u] - (u == ct ? 4 : 1);
+    let n = arm[u] - Math.max(u == ct ? 4 : 1, held(u));
     if (DIF == 0 && !(ally[p] > 0 && !tru[p]))
       n = Math.floor(n / 2);
     if (n < 2)
@@ -10931,7 +11384,7 @@ function autoMarch(p) {
   const now = performance.now();
   let d = 0;
   for (let t = 0; t < N; t++) {
-    if (own[t] != p || bar[t] < 3 || arm[t] < 10 || inc[t] || isFront(p, t))
+    if (own[t] != p || bar[t] < 3 || (zrh[t] ? mvN(t) : arm[t]) < 10 || inc[t] || isFront(p, t))
       continue;
     const dist = new Map([[t, 0]]);
     const q = [t];
@@ -10958,8 +11411,8 @@ function autoMarch(p) {
       continue;
     const sc = v => [...adj[v]].filter(x => own[x] != p && own[x] != NEU && !friend(p, own[x])).length * 3 - arm[v] * .2;
     const dst = L.sort((a, b) => sc(b) - sc(a))[0];
-    const k = arm[t] - 1;
-    arm[t] = 1;
+    const k = mvN(t);
+    arm[t] -= k;
     arm[dst] += k;
     if (p == 0 || V.has(t) || V.has(dst)) {
       nav.push({ k: 'march', x0: cen[t][0] * S, y0: cen[t][1] * S, x1: cen[dst][0] * S, y1: cen[dst][1] * S, n: Math.min(10, k), col: COL[p], t0: now + 600 + d * 200, dur: 1100 + Math.min(700, md * 150) });
@@ -11416,7 +11869,7 @@ async function shoot(a, t) {
   pulse(t, '#ffffff', a, 2 + archN(a), fire);
   if (k > 0)
     fl.push({ t, dx: 0, txt: visSet().has(t) ? `-${k}${dz == 2 ? ' 🛡' : ''}` : 'Vuruldu!', col: '#ff6b6b', t0: performance.now() + 750 });
-  $('log').textContent = k > 0 ? `${PN[own[a]]} okçuları ${NM[t]} bölgesinde ${visSet().has(t) ? k + ' asker' : 'birlikleri'} vurdu.${dz == 2 ? ' Cömert vergi askerleri zırhlandırmış, oklar az işledi.' : dz == 0 && own[t] == 0 ? ' Ağır vergi yüzünden sınır askerlerin zayıf, oklar çok işledi.' : ''}` : `${PN[own[a]]} okçuları ${NM[t]} bölgesini vurdu ama etki edemedi.`;
+  $('log').textContent = k > 0 ? `${PN[own[a]]} okçuları ${NM[t]} bölgesinde ${visSet().has(t) ? k + ' asker' : 'birlikleri'} vurdu.${dz == 2 ? ' Cömert vergi askerleri dayanıklı yapmış, oklar az işledi.' : dz == 0 && own[t] == 0 ? ' Ağır vergi yüzünden sınır askerlerin zayıf, oklar çok işledi.' : ''}` : `${PN[own[a]]} okçuları ${NM[t]} bölgesini vurdu ama etki edemedi.`;
   await sleep(1250);
 }
 // ======================================================================
@@ -11603,7 +12056,7 @@ function defendCapital(p, ct) {
     if (need <= 0)
       break;
     const keep = fr ? 3 : 1;
-    const k = Math.min(need, arm[u] - keep);
+    const k = Math.min(need, arm[u] - Math.max(keep, held(u)));
     if (k > 0) {
       arm[u] -= k;
       arm[ct] += k;
@@ -11631,10 +12084,15 @@ function treaties() {
         clampGold(q);
         hl += ` Haraç: ${PN[q]} tarafına ${m} altın verdin.`;
       }
+      if (!tru[q])
+        alN[q]++;
       if (br)
         ally[q] = 0;
-      else
+      else if (!eter(q))
         ally[q]--;
+      // Bitmek üzere olan ittifakta bot da kalıcı ittifak isteyebilir.
+      if (!ONLINE && !TUT && isAlly(0, q) && ally[q] <= 2 && rd >= ecd[q] && cnt(q) > 0 && eterCh(q) >= .5 && Math.random() < .5)
+        setTimeout(() => eterAsk(q), 1500);
       if (!ally[q] && !br && cnt(q) > 0) {
         hl += tru[q] ? ` ${PN[q]} ile haraç antlaşmasının süresi doldu.` : ` ${PN[q]} ile ittifakının süresi doldu, artık düşmansınız.`;
         if (!tru[q])
@@ -11800,6 +12258,7 @@ async function bribe(p, t) {
   const go = Math.max(0, n0 - 1);
   if (back != null && go > 0) {
     arm[back] += go;
+    zMv(t, back);
     if (cav[t] > 0)
       cav[back] = Math.min(CAVMAX, cav[back] + cav[t]);
     if (p == 0 || q == 0 || Vg.has(t))
@@ -12599,7 +13058,7 @@ function draftBegin() {
 }
 // Müttefike kendi askerinden takviye: o bölgeye komşu, en kalabalık (en az 4 askerli) bölgen; komşu yoksa en yakını.
 function mySrc3(t) {
-  const ok = u => own[u] == 0 && arm[u] >= 4 && !inc[u];
+  const ok = u => own[u] == 0 && arm[u] >= 4 && mvN(u) >= 3 && !inc[u];
   const nb = [...adj[t]].filter(ok).sort((x, y) => arm[y] - arm[x]);
   if (nb.length)
     return nb[0];
@@ -12616,7 +13075,15 @@ function leaveAlly(q) {
   if (gold[0] < EXC)
     return lg('Yeterli altının yok.');
   gold[0] -= EXC;
+  const et = eter(q);
   ally[q] = 0;
+  zfixAll();
+  if (et) {
+    ref[0] = Math.max(0, ref[0] - 15);
+    nAl = rd + 5;
+    pulse(cap[q], '#e5566d');
+    return lg(`${PN[q]} ile kalıcı ittifakı bozdun: refahın %15 düştü, 5 tur kimse seninle ittifak kurmayacak.`);
+  }
   pulse(cap[q], '#e5566d');
   lg(`${PN[q]} ile ittifaktan çıktın${EXC ? ` (${EXC} altın)` : ''}.`);
 }
@@ -13820,7 +14287,7 @@ function allyCmd(q, k, at) {
   const now = performance.now();
   if (k == 'ra') {
     rqcd[q] = rd;
-    const n = Math.min(5, arm[src] - 2);
+    const n = Math.min(5, arm[src] - Math.max(2, held(src)));
     if (n < 1)
       return lg(`${PN[q]}: "Şu an verecek askerimiz yok."`);
     arm[src] -= n;
@@ -13877,10 +14344,10 @@ function allyOrder(q, t) {
   $('log').textContent = `${PN[q]} müttefiğine emir verdin: sıra ona gelince ${PN[e]} topraklarına (önce ${NM[t]}) saldıracak.`;
 }
 // İttifak kurulunca ekranda iki krallığın bayrakları buluşup el sıkışır.
-function allyAnim(q) {
+function allyAnim(q, et) {
   const o = document.createElement('div');
   o.className = 'al-an';
-  o.innerHTML = `<div class="al-row"><span class="al-sh" style="--c:${COL[0]}">${PN[0]}</span><span class="al-hs">🤝</span><span class="al-sh r" style="--c:${COL[q]}">${PN[q]}</span></div><b>${PN[q]} ile ittifak kuruldu!</b><small>6 tur boyunca birbirinize saldırmazsınız. Ona basılı tutarak emir verebilir, yardım isteyebilirsin.</small>`;
+  o.innerHTML = `<div class="al-row"><span class="al-sh" style="--c:${COL[0]}">${PN[0]}</span><span class="al-hs">🤝</span><span class="al-sh r" style="--c:${COL[q]}">${PN[q]}</span></div><b>${PN[q]} ile ${et ? 'kalıcı ' : ''}ittifak kuruldu!</b><small>${et ? 'Oyunun sonuna kadar birbirinize saldırmazsınız.' : '6 tur boyunca birbirinize saldırmazsınız. Ona basılı tutarak emir verebilir, yardım isteyebilirsin.'}</small>`;
   document.body.appendChild(o);
   if (navigator.vibrate)
     navigator.vibrate([30, 50, 30]);
@@ -13915,6 +14382,8 @@ function build(t) {
       return lg(`Aynı anda sadece ${ALLYMAX} müttefikin olabilir (${allyList(0).map(q => PN[q]).join(', ')}). Yeni ittifak için önce ondan ayrıl.`);
     if (allyList(0).some(r => isAlly(q, r)))
       return lg(`${PN[q]} zaten müttefikinle ittifakta; üç devlet aynı ittifakta olamaz.`);
+    if (rd < nAl)
+      return lg(`Kalıcı ittifakını bozduğun için ${nAl - rd} tur daha kimse seninle ittifak kurmaz.`);
     if (tcd[q] == rd)
       return lg(`${PN[q]} bu tur zaten bir teklifini reddetti.`);
     bd = null;
@@ -13925,6 +14394,7 @@ function build(t) {
       return lg(`${PN[q]} ittifak teklifini reddetti. Bir sonraki tur tekrar deneyebilirsin.`);
     }
     ally[q] = 6;
+    alN[q] = 0;
     tru[q] = 0;
     ord[q] = -1;
     const bk = breakPacts(q);
@@ -16824,6 +17294,7 @@ function anim(ts) {
     });
   drawNav(now);
   drawDockShips(s);
+  drawZirh(s);
   // Bölge üstündeki yazılar 3,9 saniye kalır (okunabilsin diye).
   fl = fl.filter(f => now - f.t0 < FLT);
   g.textAlign = 'center';
@@ -16896,13 +17367,13 @@ function bulkPress(cx, cy) {
   const now = performance.now();
   let d = 0;
   bk.src.forEach(u => {
-    if (!R0.has(u) || arm[u] < 2) {
-      if (arm[u] >= 2)
+    if (!R0.has(u) || mvN(u) < 1) {
+      if (mvN(u) >= 1)
         skip.push(NM[u]);
       return;
     }
-    const k = arm[u] - 1;
-    arm[u] = 1;
+    const k = mvN(u);
+    arm[u] -= k;
     arm[t] += k;
     tot += k;
     nav.push({ k: 'march', x0: cen[u][0] * S, y0: cen[u][1] * S, x1: cen[t][0] * S, y1: cen[t][1] * S, n: Math.min(10, k), t0: now + d * 90, dur: 900 + Math.min(600, HD[u][t] * 120) });
@@ -16927,7 +17398,7 @@ function cellAt(cx, cy) {
 }
 // Yapı panelinin sekmeleri: her düğme bir kategoriye aittir.
 const POP_TABS = [['y', '🏰', 'Yapılar'], ['o', '⚔️', 'Ordu'], ['d', '⚓', 'Deniz'], ['v', '💰', 'Vergi']];
-const POP_CAT = { txp: 'v', b: 'y', ub: 'y', m: 'y', um: 'y', dp: 'y', udp: 'y', w: 'y', u: 'y', uw: 'y', cm: 'y', gz: 'y', sv: 'o', c: 'o', g: 'o', k: 'o', f: 'o', d: 'd', ud: 'd', ss: 'd', sl: 'd', sf: 'd', ab: 'd', abx: 'd', abx2: 'd', gs: 'd', mn: 'd', sc: 'd', ct: 'o', cf: 'o', tx1: 'v', tx2: 'v', txa: 'v', txs: 'v' };
+const POP_CAT = { zp0: 'y', zp1: 'y', txp: 'v', b: 'y', ub: 'y', m: 'y', um: 'y', dp: 'y', udp: 'y', w: 'y', u: 'y', uw: 'y', cm: 'y', gz: 'y', sv: 'o', c: 'o', g: 'o', k: 'o', f: 'o', d: 'd', ud: 'd', ss: 'd', sl: 'd', sf: 'd', ab: 'd', abx: 'd', abx2: 'd', gs: 'd', mn: 'd', sc: 'd', ct: 'o', cf: 'o', tx1: 'v', tx2: 'v', txa: 'v', txs: 'v' };
 let popTab = 'y';
 let popT = -1;
 let popPos = null;
@@ -16939,7 +17410,7 @@ const CATS = 5;
 const CAVS = 2;
 function seaPick(a, t, cx, cy) {
   const cap0 = shipCap(a);
-  const mx = { s: Math.max(0, arm[a] - 1), a: Math.max(0, Math.min(arch[a], ARCHMAX - arch[t])), c: Math.max(0, Math.min(cat[a] || 0, CATMAX - (cat[t] || 0))), v: Math.max(0, Math.min(cav[a] || 0, CAVMAX - (cav[t] || 0))) };
+  const mx = { s: Math.max(0, mvN(a)), a: Math.max(0, Math.min(arch[a], ARCHMAX - arch[t])), c: Math.max(0, Math.min(cat[a] || 0, CATMAX - (cat[t] || 0))), v: Math.max(0, Math.min(cav[a] || 0, CAVMAX - (cav[t] || 0))) };
   const W1 = { s: 1, a: 1, c: CATS, v: CAVS };
   const n = { s: 0, a: 0, c: 0, v: 0 };
   const used = () => n.s + n.a + n.c * CATS + n.v * CAVS;
@@ -16954,7 +17425,7 @@ function seaPick(a, t, cx, cy) {
     const u = used();
     const ns = Math.ceil(u / CAPS);
     pop.classList.add('fixw');
-    pop.innerHTML = `<b>⛵ Gemiyle taşı: ${NM[a]} → ${NM[t]}</b><span>Yer: <b>${u}/${cap0}</b> · ${ns} küçük gemi (her gemi en fazla ${CAPS} yer)</span>` + row('s', '⚔', 'Asker') + row('a', '🏹', 'Okçu') + row('c', '🪨', 'Mancınık') + row('v', '🐎', 'Süvari') + (mx.v == 0 && cav[a] > 0 ? '<span>🐎 Hedefte süvari için yer yok.</span>' : '') + (mx.a == 0 && arch[a] > 0 ? '<span>🏹 Hedefte okçu için yer yok.</span>' : '') + (mx.c == 0 && cat[a] > 0 ? '<span>🪨 Hedefte mancınık için yer yok.</span>' : '') + `<button class="sp-go" data-k="go" ${u > 0 ? '' : 'disabled'}>⛵ Yola çık</button>`;
+    pop.innerHTML = `<b>⛵ Gemiyle taşı: ${NM[a]} → ${NM[t]}</b><span>Yer: <b>${u}/${cap0}</b> · ${ns} küçük gemi (her gemi en fazla ${CAPS} yer)</span>` + row('s', '⚔', 'Asker') + row('a', '🏹', 'Okçu') + row('c', '🪨', 'Mancınık') + row('v', '🐎', 'Süvari') + (zrh[a] > 0 ? '<span>🛡 Zırhlı askerler gemiye binmez, bölgede kalır.</span>' : '') + (mx.v == 0 && cav[a] > 0 ? '<span>🐎 Hedefte süvari için yer yok.</span>' : '') + (mx.a == 0 && arch[a] > 0 ? '<span>🏹 Hedefte okçu için yer yok.</span>' : '') + (mx.c == 0 && cat[a] > 0 ? '<span>🪨 Hedefte mancınık için yer yok.</span>' : '') + `<button class="sp-go" data-k="go" ${u > 0 ? '' : 'disabled'}>⛵ Yola çık</button>`;
   };
   draw();
   pop.hidden = false;
@@ -16991,7 +17462,7 @@ function seaPick(a, t, cx, cy) {
       ui();
       return;
     }
-    const S1 = Math.min(n.s, arm[a] - 1);
+    const S1 = Math.min(n.s, mvN(a));
     const A1 = Math.min(n.a, arch[a], ARCHMAX - arch[t]);
     const C1 = Math.min(n.c, cat[a] || 0, CATMAX - (cat[t] || 0));
     const V1 = Math.min(n.v, cav[a] || 0, CAVMAX - (cav[t] || 0));
@@ -17051,13 +17522,16 @@ function seaPick(a, t, cx, cy) {
 }
 // ---- Taşıma paneli: seçili bölgeden hedefe asker (1 / yarısı / hepsi), okçu ve mancınık ----
 function movePick(a, t, cx, cy) {
-  const mx = arm[a] - 1;
+  const mx = mvN(a);
   const half = Math.max(1, Math.floor(mx / 2));
   const uniq = L => L.filter((o, i, A) => A.findIndex(x => x[1] == o[1]) == i);
   const btn = (k, n, lbl) => `<button data-k="${k}" data-n="${n}" class="${TUT && tutOK('k', k, true) ? 'tut-hl' : ''}" ${!TUT || tutOK('k', k, true) ? '' : 'disabled'}>${lbl}<em>${n}</em></button>`;
   let h = '';
   if (mx >= 1)
     h += `<div class="mv-lbl">⚔ Asker</div><div class="mv-row">` + uniq([['m1', 1, ''], ['mh', half, 'Yarısı'], ['ma', mx, 'Hepsi']]).map(([k, n, l]) => btn(k, n, l)).join('') + '</div>';
+  const rz = Math.min(zrh[a], arm[a] - 1, ZMAX - zrh[t]);
+  if (zrh[a] > 0)
+    h += `<div class="mv-lbl">🛡 Zırhlı${rz < 1 ? (zrh[t] >= ZMAX ? ' (hedefte sınır dolu)' : ' (en az 1 asker kalmalı)') : ''}</div>` + (rz >= 1 ? `<div class="mv-row">` + uniq([['z1', 1, ''], ['zh', Math.max(1, Math.floor(rz / 2)), 'Yarısı'], ['za', rz, 'Hepsi']]).map(([k, n, l]) => btn(k, n, l)).join('') + '</div>' : '');
   const ra = Math.min(arch[a], ARCHMAX - arch[t]);
   if (arch[a] > 0)
     h += `<div class="mv-lbl">🏹 Okçu${ra < 1 ? ' (hedefte yer yok)' : ''}</div>` + (ra >= 1 ? `<div class="mv-row">` + uniq([['a1', 1, ''], ['aa', ra, 'Hepsi']]).map(([k, n, l]) => btn(k, n, l)).join('') + '</div>' : '');
@@ -17093,21 +17567,28 @@ function movePick(a, t, cx, cy) {
     const kind = k[0];
     const now = performance.now();
     const dur = 700 + Math.min(500, HD[a][t] * 100);
-    if (kind == 'm') {
-      const n = Math.min(+b.dataset.n, arm[a] - 1);
+    if (kind == 'm' || kind == 'z') {
+      const z = kind == 'z';
+      const n = Math.min(+b.dataset.n, z ? Math.min(zrh[a], arm[a] - 1, ZMAX - zrh[t]) : mvN(a));
       if (n < 1 || !supUse(t)) {
         ui();
         return;
       }
       arm[a] -= n;
+      if (z)
+        zrh[a] -= n;
       mvCount++;
       nav.push({ k: 'march', x0: cen[a][0] * S, y0: cen[a][1] * S, x1: cen[t][0] * S, y1: cen[t][1] * S, n: Math.min(10, n), t0: now, dur });
       setTimeout(() => {
         arm[t] += n;
-        fl.push({ t, dx: 0, txt: `+${n}`, col: '#fff', t0: performance.now() });
+        if (z && own[t] == 0) {
+          zfix1(t);
+          zrh[t] = Math.min(ZMAX, zrh[t] + n);
+        }
+        fl.push({ t, dx: 0, txt: `+${n}${z ? ' 🛡' : ''}`, col: '#fff', t0: performance.now() });
         ui();
       }, dur);
-      $('log').textContent = `${n} asker ${NM[a]} → ${NM[t]} taşındı.`;
+      $('log').textContent = `${n} ${z ? 'zırhlı ' : ''}asker ${NM[a]} → ${NM[t]} taşındı.`;
     }
     else if (kind == 'a') {
       const n = Math.min(+b.dataset.n, arch[a], ARCHMAX - arch[t]);
@@ -17249,6 +17730,12 @@ function openPop(cx, cy) {
     const full = !bldOK(t);
     const FL = nm => [`${nm} (yapı sınırı dolu: ${BLDMAX}/${BLDMAX})`, false];
     o.push(bar[t] ? ['ub', bar[t] >= 3 ? 'Kışla seviye 3 (tam)' : `Kışlayı yükselt: Sv${bar[t] + 1} (${UPC} altın)`, bar[t] < 3 && gold[0] >= UPC] : full ? ['b', ...FL('Kışla')] : ['b', `Kışla (${BC} altın)`, gold[0] >= BC]);
+    if (bar[t] >= 3 && !TUT) {
+      const zn = 2 * bar[t] + (kh(0, 1) ? 1 : 0);
+      o.unshift(['zp1', `🛡 Zırhlı asker <small>+${zn}/tur, tanesi</small> (${ZC} altın)`, true, !!zp[t]]);
+      o.unshift(['zp0', `⚔ Normal asker <small>+${zn}/tur, ücretsiz</small>`, true, !zp[t]]);
+      inf.y += ` <b>Kışla üretimi:</b> ${zp[t] ? `zırhlı (${zrh[t]}/${ZMAX}).` : 'normal asker.'} Zırhlı askerin kalkanı darbeyi %${ZSH * 100} ihtimalle durdurur; saldırıya önce normal askerler gider, zırhlılar bölgede kalır. Bir bölgede en fazla ${ZMAX} zırhlı olur; dolunca ya da altının yetmeyince kışla normal asker üretir.`;
+    }
     if (bar[t])
       inf.y += ` Kışla sv${bar[t]}: +${2 * bar[t] + (kh(0, 1) ? 1 : 0)} asker/tur.` + (bar[t] >= 3 ? ' Bölge sınırda değilse, asker 10 olunca 1 asker kalacak şekilde en yakın sınıra kendiliğinden gider.' : '');
     o.push(mn[t] ? ['um', mn[t] >= 3 ? 'Maden seviye 3 (tam)' : `Madeni yükselt: Sv${mn[t] + 1} (${UPC} altın)`, mn[t] < 3 && gold[0] >= UPC] : full ? ['m', ...FL('Maden')] : ['m', `Maden (${mc} altın)`, gold[0] >= mc]);
@@ -17346,7 +17833,7 @@ function openPop(cx, cy) {
   }
   else if (own[t] != 0 && own[t] != NEU) {
     const q = own[t];
-    info = ally[q] > 0 ? (tru[q] ? `Haraç antlaşması (${tru[q] > 0 ? 'sen ödüyorsun' : 'o ödüyor'}, her tur ${trA[q] || TR} altın): ${ally[q]} tur kaldı` : (ally[q] == 1 ? `${PN[q]} ile ittifakın son turu: bir sonraki turda biter` : `${PN[q]} ile ittifak: ${ally[q]} tur kaldı`)) : `İttifak ücretsiz ama ${PN[q]} reddedebilir. Ona saldırdıysan kabul etmesi zorlaşır.`;
+    info = ally[q] > 0 ? (tru[q] ? `Haraç antlaşması (${tru[q] > 0 ? 'sen ödüyorsun' : 'o ödüyor'}, her tur ${trA[q] || TR} altın): ${ally[q]} tur kaldı` : (eter(q) ? `♾️ ${PN[q]} ile oyunun sonuna kadar müttefiksiniz.` : ally[q] == 1 ? `${PN[q]} ile ittifakın son turu: bir sonraki turda biter` : `${PN[q]} ile ittifak: ${ally[q]} tur kaldı`)) : `İttifak ücretsiz ama ${PN[q]} reddedebilir. Ona saldırdıysan kabul etmesi zorlaşır.`;
     const pq = pactsOf(q);
     info += pq.length ? ` <b>${PN[q]} şu an ${pq.map(r => PN[r]).join(' ve ')} ile müttefik.</b>${!ally[q] ? ' Seninle ittifak kurarsa bu ittifakları bozar.' : ''}` : ` ${PN[q]} şu an kimseyle müttefik değil.`;
     if (armyOf(q) < WEAK)
@@ -17354,7 +17841,7 @@ function openPop(cx, cy) {
     if (kyol[q] >= 0)
       info += ` Devlet yolu: ${KDB[kyol[q]].ic} <b>${KDB[kyol[q]].nm}</b>${kdN(q) ? ` (${KD.filter((k, i) => kh(q, i)).map(k => k.nm).join(', ')})` : ''}.`;
     if (!ally[q]) {
-      o.push(['a', tcd[q] == rd ? 'İttifak (bu tur reddetti)' : 'İttifak teklif et', tcd[q] != rd]);
+      o.push(['a', rd < nAl ? `İttifak <small>sözünü bozdun, ${nAl - rd} tur bekle</small>` : tcd[q] == rd ? 'İttifak (bu tur reddetti)' : 'İttifak teklif et', tcd[q] != rd && rd >= nAl]);
       o.push(['t', 'Haraç iste', tcd[q] != rd]);
       o.push(['y', 'Haraç öde', tcd[q] != rd]);
     }
@@ -17370,15 +17857,24 @@ function openPop(cx, cy) {
       o.push(['r', `Takviye satın al (+3 asker, ${SUP} altın)`, gold[0] >= SUP]);
       if (bar[t])
         o.push(['s', `Okçu ata (${AC} altın)`, arch[t] < ARCHMAX && gold[0] >= AC]);
+      if (gst[t] > 0) {
+        o.push(['gh', `↩ Askerlerimi geri çağır <small>${gst[t]} asker</small>`, true]);
+        info += ` Burada <b>${gst[t]} askerin</b> savunmada duruyor.`;
+      }
+      if (!eter(q) && !ONLINE) {
+        const e0 = rd < ecd[q];
+        o.push(['et', e0 ? `♾️ Kalıcı ittifak <small>${ecd[q] - rd} tur sonra sorulur</small>` : `♾️ Oyun sonuna kadar ittifak <small>kabul şansı %${Math.round(eterCh(q) * 100)}</small>`, !e0]);
+        info += ` <b>Kalıcı ittifak şansı:</b> ${eterWhy(q)}.`;
+      }
       if (ord[q] >= 0 && cnt(ord[q]) > 0)
         info += ` Emrin: ${PN[q]}, ${PN[ord[q]]} topraklarına saldırıyor.`;
     }
     if (ally[q] > 0 && !tru[q])
-      o.push(['x', EXC ? `İttifaktan çık (${EXC} altın)` : 'İttifaktan çık (ücretsiz)', gold[0] >= EXC]);
+      o.push(['x', eter(q) ? 'Kalıcı ittifakı boz <small>refah −%15</small>' : EXC ? `İttifaktan çık (${EXC} altın)` : 'İttifaktan çık (ücretsiz)', gold[0] >= EXC]);
     if (kus[q] >= 0)
       info += ` 👑 Özel güç: ${KU[kus[q]].ic} <b>${KU[kus[q]].nm}</b>.`;
     if (starOf(q))
-      info += ` 💰 Vergisi: <b>${TXN[taxMod(q)]} ${'★'.repeat(starOf(q))}</b> (${taxMod(q) == 0 ? 'sınır askerleri zırhlı' : taxMod(q) == 1 ? 'takviyesi fazla' : 'altını bol, sınır askerleri zayıf'}).`;
+      info += ` 💰 Vergisi: <b>${TXN[taxMod(q)]} ${'★'.repeat(starOf(q))}</b> (${taxMod(q) == 0 ? 'sınır askerleri dayanıklı' : taxMod(q) == 1 ? 'takviyesi fazla' : 'altını bol, sınır askerleri zayıf'}).`;
     if (himaye(0, q))
       info += harQ[q] == 0 ? ` 👑 <b>Himayende:</b> ${harL[q]} tur daha sana turda ${harA[q]} altın haraç ödeyecek; bu sürede birbirinize saldıramazsınız.` : ` 👑 Sen ${PN[q]} himayesindesin: ${harL[0]} tur daha.`;
     if (pcU[q] >= rd && pcB[q] == 0)
@@ -17410,7 +17906,7 @@ function openPop(cx, cy) {
   sel = null;
   mv = false;
   // Düğme: ad üstte, fiyat altta küçük altın simgesiyle; "(50 altın · 1/2)" gibi ekler küçük yazılır.
-  const btn = ([k, l, ok]) => {
+  const btn = ([k, l, ok, on]) => {
     const tk = TUT ? tutOK('k', k, true) : true;
     let lb = l;
     let pr = '';
@@ -17426,7 +17922,7 @@ function openPop(cx, cy) {
         pr = `<span class="pn">${m2[1]}</span>`;
       }
     }
-    return `<button data-k="${k}" class="${TUT && tk ? 'tut-hl' : ''}" ${ok && tk ? '' : 'disabled'}><span class="lb">${lb}</span>${pr}</button>`;
+    return `<button data-k="${k}" class="${TUT && tk ? 'tut-hl' : ''}${on === true ? ' zon' : on === false ? ' zoff' : ''}" ${ok && tk ? '' : 'disabled'}><span class="lb">${lb}</span>${pr}</button>`;
   };
   // Uzun açıklamalar katlanır: ilk cümle görünür, gerisi "Ayrıntı" ile açılır.
   const infoBox = tx => {
@@ -17517,10 +18013,33 @@ function openPop(cx, cy) {
       else if (a >= 0) {
         arm[a] -= 3;
         arm[t] += 3;
+        zfix1(t);
+        if (!ONLINE)
+          gst[t] += 3;
+        gvN[q] += 3;
         nav.push({ k: 'march', x0: cen[a][0] * S, y0: cen[a][1] * S, x1: cen[t][0] * S, y1: cen[t][1] * S, n: 3, col: COL[0], t0: performance.now(), dur: 900 });
         fl.push({ t, dx: 0, txt: '+3 asker', col: '#3fb98a', t0: performance.now() + 700 });
-        $('log').textContent = `${NM[a]} bölgenden 3 asker ${PN[q]} müttefiğinin ${NM[t]} bölgesine yürüdü.`;
+        $('log').textContent = `${NM[a]} bölgenden 3 asker ${PN[q]} müttefiğinin ${NM[t]} bölgesine yürüdü. Orada sadece savunma yaparlar; saldırıda kullanmak isterse senden izin alır.`;
       }
+      re();
+      return;
+    }
+    if (k == 'gh') {
+      const n = guestHome(t);
+      $('log').textContent = n ? `${n} askerin ${NM[t]} bölgesinden en yakın bölgene dönüyor.` : 'Dönecek asker yok.';
+      pop.hidden = true;
+      ui();
+      return;
+    }
+    if (k == 'et') {
+      eterOffer(own[t]);
+      pop.hidden = true;
+      ui();
+      return;
+    }
+    if (k == 'zp0' || k == 'zp1') {
+      zp[t] = k == 'zp1' ? 1 : 0;
+      $('log').textContent = zp[t] ? `${NM[t]}: kışla gelecek turdan itibaren zırhlı asker üretecek (asker başına ${ZC} altın, en fazla ${ZMAX}).` : `${NM[t]}: kışla normal asker üretecek. Zırhlıların kaybolmaz.`;
       re();
       return;
     }
@@ -17531,9 +18050,13 @@ function openPop(cx, cy) {
       else if (k == 'r' && gold[0] >= SUP) {
         gold[0] -= SUP;
         arm[t] += 3;
+        zfix1(t);
+        if (!ONLINE)
+          gst[t] += 3;
+        gvN[q] += 3;
         fl.push({ t, dx: 0, txt: '+3 asker', col: '#3fb98a', t0: performance.now() });
         pulse(t, '#3fb98a');
-        $('log').textContent = `${PN[q]} müttefiğine, ${NM[t]} bölgesine +3 asker gönderdin.`;
+        $('log').textContent = `${PN[q]} müttefiğine, ${NM[t]} bölgesine +3 asker gönderdin. Orada sadece savunma yaparlar.`;
       }
       else if (k == 's' && gold[0] >= AC && arch[t] < ARCHMAX && bar[t]) {
         gold[0] -= AC;
@@ -17706,8 +18229,11 @@ function openPop(cx, cy) {
       return;
     }
     if (k == 'x') {
-      leaveAlly(own[t]);
+      const q = own[t];
       pop.hidden = true;
+      if (eter(q) && !(await askBox('⚠️', 'Kalıcı ittifakı bozuyor musun?', `${PN[q]} ile verdiğin sözden dönersen refahın %15 düşer ve 5 tur kimse seninle ittifak kurmaz.`, 'Evet, boz', 'Vazgeç')))
+        return ui();
+      leaveAlly(q);
       ui();
       return;
     }
@@ -18292,7 +18818,7 @@ cv.addEventListener('click', async (e) => {
     }
   }
   else if (mv && bk) {
-    if (own[t] == 0 && arm[t] > 1) {
+    if (own[t] == 0 && mvN(t) > 0) {
       bk.src.has(t) ? bk.src.delete(t) : bk.src.add(t);
     }
     else
@@ -18302,12 +18828,12 @@ cv.addEventListener('click', async (e) => {
     if (own[t] != 0)
       sel = null;
     else if (sel == null || t == sel || !reach(sel).has(t))
-      sel = (t != sel && arm[t] > 1) ? t : null;
+      sel = (t != sel && mvN(t) > 0) ? t : null;
     else if (supUse(t)) {
       arm[sel]--;
       arm[t]++;
       mvCount++;
-      if (arm[sel] < 2)
+      if (mvN(sel) < 1)
         sel = null;
     }
   }
@@ -18345,9 +18871,13 @@ cv.addEventListener('click', async (e) => {
     $('log').textContent = tru[own[t]] ? `${PN[own[t]]} ile haraç antlaşman var (${ally[own[t]]} tur). Antlaşma bitince saldırabilirsin.` : `${PN[own[t]]} ile ittifaktasın, saldıramazsın.`;
     sel = null;
   }
-  else if (canHit(sel, t) && wall[t] > 0 && (landHit(sel, t) ? arm[sel] - 1 : Math.min(arm[sel] - 1, shipCap(sel))) < (wall[t] >= 2 ? WALLMIN : WALLMIN1) && !(landHit(sel, t) && catNear(0, t).length)) {
+  else if (canHit(sel, t) && wall[t] > 0 && (landHit(sel, t) ? atkN(sel) : Math.min(mvN(sel), shipCap(sel))) < (wall[t] >= 2 ? WALLMIN : WALLMIN1) && !(landHit(sel, t) && catNear(0, t).length)) {
     $('log').textContent = `${NM[t]} ${wall[t] >= 2 ? 'okçulu ' : ''}surlarla çevrili: bu surlara en az ${wall[t] >= 2 ? WALLMIN : WALLMIN1} askerle saldırabilirsin. Komşu bölgende hazır mancınık olursa saldırıdan önce kendiliğinden surlara taş atar.`;
     pulse(t, '#cfe3ea');
+    sel = null;
+  }
+  else if (canHit(sel, t) && !landHit(sel, t) && mvN(sel) < 1) {
+    $('log').textContent = 'Zırhlı askerler gemiye binmez. Denizden saldırmak için bu bölgeye normal asker getir.';
     sel = null;
   }
   else if (canHit(sel, t) && won[0] + sup[0] >= 5) {
@@ -18365,7 +18895,7 @@ cv.addEventListener('click', async (e) => {
       const sea = !landHit(sel, t);
       let F = null;
       if (sea) {
-        F = Math.min(arm[sel] - 1, shipCap(sel));
+        F = Math.min(mvN(sel), shipCap(sel));
         const ns = Math.ceil(F / CAPS);
         shUsed[sel] += ns;
         const esc = escortStart(sel, t);
@@ -18955,7 +19485,7 @@ async function ai0(p) {
     if (sup[p] < 2 && Math.random() < (ik[t] == 2 ? .85 : .6)) {
       const dn = [...adj[t]].filter(u => own[u] == p && arm[u] >= 3 && u != ct && !inc[u]).sort((a, b) => arm[b] - arm[a])[0];
       if (dn != null) {
-        const k = Math.min(ib[t] + 3, arm[dn] - 1);
+        const k = Math.max(0, Math.min(ib[t] + 3, arm[dn] - Math.max(1, held(dn))));
         arm[dn] -= k;
         arm[t] += k;
         sup[p]++;
@@ -19150,24 +19680,25 @@ async function ai0(p) {
     let best = null;
     let bs = 1;
     mine().forEach(a => {
-      if (arm[a] < (a == ct ? 6 : 3))
+      const n1 = atkN(a);
+      if (n1 < (a == ct ? 5 : 2) || onlyZ(a))
         return;
       const va = via(p, a);
       // Çıkarma için asker toplanan iskele: hedef sayıya ulaşmadan saldırmaz.
       const ivA = inv[p] && inv[p].u == a;
-      if (ivA && arm[a] - 1 < inv[p].need)
+      if (ivA && n1 < inv[p].need)
         return;
       const sc0 = arm[a] >= 5 ? seaTargets(a).filter(t => !va.has(t)) : [];
       [...va, ...sc0].forEach(t => {
         if (friend(p, own[t]) || pcNo(p, own[t]) || prot(t))
           return;
-        const F = va.has(t) ? arm[a] - 1 : Math.min(arm[a] - 1, shipCap(a));
+        const F = va.has(t) ? n1 : Math.min(n1, shipCap(a));
         if (wall[t] > 0 && F < (wall[t] >= 2 ? WALLMIN : WALLMIN1))
           return;
         // Süvarili bölgeye başarısız saldırı karşı saldırıyla bölge kaybettirir: daha büyük üstünlük ister.
         // Kılıç Hakkı'na sahip devlete başarısız saldırı bölge kaybettirir: bot daha büyük üstünlük ister.
         // Barış satın alınan bot, kendisine gösterilen rakibe yüklenir.
-        const s = F - est(p, t) - (visTo(p, t) && cav[t] > 0 ? 2 : 0) - (ku(own[t], 0) ? 3 : 0) + (va.has(t) && cav[a] > (cvU[a] || 0) && !wall[t] ? 1 : 0) + (pcU[p] >= rd && own[t] == pcT[p] ? 3 : 0);
+        const s = F - est(p, t) - (zrh[t] && visTo(p, t) ? Math.round(zrh[t] * .4) : 0) - (visTo(p, t) && cav[t] > 0 ? 2 : 0) - (ku(own[t], 0) ? 3 : 0) + (va.has(t) && cav[a] > (cvU[a] || 0) && !wall[t] ? 1 : 0) + (pcU[p] >= rd && own[t] == pcT[p] ? 3 : 0);
         const pc = bp[p].some(v => v > 0);
         // Oyuncunun müttefiki olarak verilen saldırı emri: o devlete öncelik verir.
         const ob = ally[p] > 0 && !tru[p] && ord[p] >= 0 && own[t] == ord[p] ? 3 + (t == ordT[p] ? 2 : 0) : 0;
@@ -19189,7 +19720,7 @@ async function ai0(p) {
     const sea = !via(p, best[0]).has(best[1]);
     let F = null;
     if (sea) {
-      F = Math.min(arm[best[0]] - 1, shipCap(best[0]));
+      F = Math.min(atkN(best[0]), shipCap(best[0]));
       if (inv[p] && inv[p].u == best[0])
         delete inv[p];
       const ns = Math.ceil(F / CAPS);
@@ -19210,6 +19741,9 @@ async function ai0(p) {
     ui();
     await sleep(300);
   }
+  await mercAsk(p);
+  if (over || cnt(p) == 0)
+    return next();
   // Emir verilen hedefe saldıramadıysa askerlerini o cepheye doğru yürütür.
   if (ally[p] > 0 && !tru[p] && ord[p] >= 0 && cnt(ord[p]) > 0) {
     const T0 = ordT[p] >= 0 && own[ordT[p]] == ord[p] ? ordT[p] : [...Array(N).keys()].find(u => own[u] == ord[p]);
@@ -19218,7 +19752,7 @@ async function ai0(p) {
       let bv = -1;
       let bg = 2;
       for (const u of mine()) {
-        if (arm[u] < 3 || inc[u] || u == cap[p])
+        if (arm[u] - held(u) < 3 || inc[u] || u == cap[p])
           continue;
         for (const v of adj[u])
           if (own[v] == p && !inc[v] && HD[v][T0] < HD[u][T0] && arm[u] > bg) {
@@ -19229,8 +19763,8 @@ async function ai0(p) {
       }
       if (bu < 0)
         break;
-      const n = arm[bu] - 1;
-      arm[bu] = 1;
+      const n = arm[bu] - Math.max(1, held(bu));
+      arm[bu] -= n;
       arm[bv] += n;
       if (Vg.has(bu) || Vg.has(bv))
         nav.push({ k: 'march', x0: cen[bu][0] * S, y0: cen[bu][1] * S, x1: cen[bv][0] * S, y1: cen[bv][1] * S, n: Math.min(10, n), col: COL[p], t0: performance.now(), dur: 900 });
@@ -19244,6 +19778,7 @@ async function ai0(p) {
 // ======================================================================
 // Haritayı, simgeleri, sayıları, üst kutucukları ve alt yazıları günceller.
 function ui(msg) {
+  zfixAll();
   c.clearRect(0, 0, cv.width, cv.height);
   if (lastGold != null && gold[0] != lastGold) {
     const up = gold[0] > lastGold;
@@ -19286,7 +19821,7 @@ function ui(msg) {
     // Bu tur gelen takviye: asker dairesinin sağ üstünde yeşil "+k" rozeti (tur bitene kadar kalır).
     const rk = rfMark.rd == rd && turn == 0 && own[t] == 0 ? rfMark.m[t] : 0;
     if (rk) {
-      const bx = x * S + 13;
+      const bx = x * S + (zrh[t] > 0 ? -14 : 13);
       const by = y * S - 12;
       const tx = '+' + rk;
       c.font = 'bold 11px sans-serif';
@@ -19302,6 +19837,8 @@ function ui(msg) {
       c.fillText(tx, bx, by + .5);
       c.font = 'bold 15px sans-serif';
     }
+    if (V.has(t) && (zrh[t] > 0 || gst[t] > 0))
+      zBadge(t, x * S, y * S);
     if (inc[t] > 0)
       drawInc(x * S, y * S, inc[t], ik[t] == 2, V.has(t) ? ib[t] : null);
     if (capVis(t)) {
@@ -19391,8 +19928,8 @@ function ui(msg) {
     kdRender();
   }
   setTxt('ttl', dr ? 'Fetih, bölge seçimi' : `Fetih, tur ${rd}` + (rd <= CAPT ? ` (başkentler ${CAPT + 1 - rd} tur daha dokunulmaz)` : ONLINE || TUT ? '' : ` · ⏳ ${Math.floor(playMs / 60000)} dk` + (lateOn ? ' (başkent = tam fetih)' : '')));
-  setHTML('chips', PN.slice(0, P).map((n, p) => cnt(p) == 0 && !dr ? (p > 3 ? '' : `<span class="dead" style="--c:${COL[p]}">${n}</span>`) : `<span class="${p == turn && !over ? 'on' : ''}" style="--c:${COL[p]}">${n} ${cnt(p)}<em style="font-style:normal;font-size:.85em;margin-left:4px;color:${ref[p] < 20 ? '#d63a3a' : ref[p] < 50 ? '#e5566d' : ref[p] < 70 ? '#c98a12' : '#3a9a6c'}">${p == 0 ? '' : '%' + ref[p]}</em>${armyOf(p) < WEAK && !dr ? '<em style="font-style:normal;font-size:.8em;margin-left:4px;color:#e5566d">zayıf</em>' : ''}${p == 0 ? ` <i class="coin" aria-label="altın"></i>${gold[0]}/${capOf(0)}` : harQ[p] == 0 && harL[p] > 0 ? ` (himayende: ${harL[p]} tur)` : ally[p] > 0 ? (tru[p] ? ` (haraç: ${ally[p]} tur)` : ally[p] == 1 ? ' (ittifak: son tur)' : ` (ittifak: ${ally[p]} tur)`) : ''}${p > 0 && bp[p].some((v, q) => v > 0 && cnt(q) > 0) ? ` (+${bp[p].map((v, q) => v > 0 && cnt(q) > 0 ? PN[q] : '').filter(Boolean).join(', ')})` : ''}</span>`).join('') + (cnt(NEU) ? `<span style="--c:#9aa3a8">${dr ? 'Boş' : 'Bağımsız'} ${cnt(NEU)}</span>` : ''));
-  setTxt('st', msg || (spySel != null && turn == 0 ? `${PN[spySel]} casusu için hedef seç: bir düşman bölgesine dokun.` : ctk && sel != null && turn == 0 ? `Mancınıklar hazır (${NM[sel]}). Komşu bir düşman bölgesine dokun.` : ordSel != null && turn == 0 ? `${PN[ordSel]} için hedef seç: ortak bir düşmanın bölgesine dokun.` : capSel ? '👑 Başkentini seç: kendi bölgelerinden birine dokun.' : dr ? (turn == 0 && !busy ? `Bölge seç (${N - dnx} kaldı)` + (!capLate() && cap[0] < 0 ? ': ilk seçimin başkent olur.' : '.') : `${PN[turn]} seçiyor…`) : bd && turn == 0 ? ({ b: 'Kışla kurmak için kendi bölgene dokun.', m: 'Maden kurmak için kendi bölgene dokun.', a: 'İttifak için o krallığın herhangi bir bölgesine dokun.', w: 'Sur için başkentine (★) dokun.' }[bd]) : turn != 0 ? `${PN[turn]} oynuyor…` : gsk ? `⚔️ Gemi savaşı (${NM[sel]}): saldıracağın düşman gemisine ya da önünde durduğu kıyıya dokun.` : abk ? `💣 Bombardıman gemisi hazır (${NM[sel]}). Bombalanacak düşman kıyısına dokun.` : cn ? `Büyük gemiler hazır (${NM[sel]}). Kıyıdaki düşman bölgesine${foeShips(0, null).some(k => dseaOK(sel, blk[k].t)) ? ' ya da menzildeki düşman gemisine' : ''} dokun.` : sco ? `Keşif gemisi hazır (${NM[sel]}). Kıyıdaki bir bölgeye dokun.` : sp ? `Casus hazır (${NM[sel]}). Herhangi bir düşman bölgesine dokun; içerilere gittikçe yakalanma riski artar.` : ak ? `Okçular hazır (${NM[sel]}). Menzildeki düşmana dokun (${archRange(sel)} bölge).` : document.getElementById('txg') ? 'Vergi düzenini seç.' : phase == 'r' && !mv ? `Takviye: ${pool} birlik. Dokun: asker ekle. Basılı tut: inşa et.${TUT ? '' : ' Tek seferde dağıtmak için: Otomatik dağıt.'}` : mv && bk ? (bk.src.size ? `Toplu taşıma: ${bk.src.size} bölgeden ${[...bk.src].reduce((a, u) => a + arm[u] - 1, 0)} asker seçildi. Şimdi hedef bölgeye basılı tut.` : 'Toplu taşıma: asker toplanacak bölgelere dokun, sonra hedefe basılı tut.') : mv ? (sel == null ? 'Taşımak için 2+ birlikli bölgeni seç. Basılı tut: toplu taşıma.' : `${NM[sel]} seçili. Hedef bölgene dokun, her dokunuş 1 birlik taşır.`) : sel == null ? `Saldırmak için 2+ birlikli bölgeni seç. (Fetih: ${won[0] + sup[0]}/${ext ? 5 : 3}, refah %${ref[0]})` : `${NM[sel]} seçili. Kendi bölgene dokun: asker taşı. Düşmana dokun: saldır.${shipCap(sel) > 0 ? ` Gemilerle ${shipCap(sel)} yerlik taşıma yapabilirsin (asker, okçu, süvari, mancınık): denizin ötesindeki bir kıyıya dokun.` : ''} Koyu renkli düşmana dokun; bağlantılı bölgelerinden de saldırabilirsin.`));
+  setHTML('chips', PN.slice(0, P).map((n, p) => cnt(p) == 0 && !dr ? (p > 3 ? '' : `<span class="dead" style="--c:${COL[p]}">${n}</span>`) : `<span class="${p == turn && !over ? 'on' : ''}" style="--c:${COL[p]}">${n} ${cnt(p)}<em style="font-style:normal;font-size:.85em;margin-left:4px;color:${ref[p] < 20 ? '#d63a3a' : ref[p] < 50 ? '#e5566d' : ref[p] < 70 ? '#c98a12' : '#3a9a6c'}">${p == 0 ? '' : '%' + ref[p]}</em>${armyOf(p) < WEAK && !dr ? '<em style="font-style:normal;font-size:.8em;margin-left:4px;color:#e5566d">zayıf</em>' : ''}${p == 0 ? ` <i class="coin" aria-label="altın"></i>${gold[0]}/${capOf(0)}` : harQ[p] == 0 && harL[p] > 0 ? ` (himayende: ${harL[p]} tur)` : ally[p] > 0 ? (tru[p] ? ` (haraç: ${ally[p]} tur)` : ally[p] == 1 ? ' (ittifak: son tur)' : ` (ittifak: ${eter(p) ? 'kalıcı' : ally[p] + ' tur'})`) : ''}${p > 0 && bp[p].some((v, q) => v > 0 && cnt(q) > 0) ? ` (+${bp[p].map((v, q) => v > 0 && cnt(q) > 0 ? PN[q] : '').filter(Boolean).join(', ')})` : ''}</span>`).join('') + (cnt(NEU) ? `<span style="--c:#9aa3a8">${dr ? 'Boş' : 'Bağımsız'} ${cnt(NEU)}</span>` : ''));
+  setTxt('st', msg || (spySel != null && turn == 0 ? `${PN[spySel]} casusu için hedef seç: bir düşman bölgesine dokun.` : ctk && sel != null && turn == 0 ? `Mancınıklar hazır (${NM[sel]}). Komşu bir düşman bölgesine dokun.` : ordSel != null && turn == 0 ? `${PN[ordSel]} için hedef seç: ortak bir düşmanın bölgesine dokun.` : capSel ? '👑 Başkentini seç: kendi bölgelerinden birine dokun.' : dr ? (turn == 0 && !busy ? `Bölge seç (${N - dnx} kaldı)` + (!capLate() && cap[0] < 0 ? ': ilk seçimin başkent olur.' : '.') : `${PN[turn]} seçiyor…`) : bd && turn == 0 ? ({ b: 'Kışla kurmak için kendi bölgene dokun.', m: 'Maden kurmak için kendi bölgene dokun.', a: 'İttifak için o krallığın herhangi bir bölgesine dokun.', w: 'Sur için başkentine (★) dokun.' }[bd]) : turn != 0 ? `${PN[turn]} oynuyor…` : gsk ? `⚔️ Gemi savaşı (${NM[sel]}): saldıracağın düşman gemisine ya da önünde durduğu kıyıya dokun.` : abk ? `💣 Bombardıman gemisi hazır (${NM[sel]}). Bombalanacak düşman kıyısına dokun.` : cn ? `Büyük gemiler hazır (${NM[sel]}). Kıyıdaki düşman bölgesine${foeShips(0, null).some(k => dseaOK(sel, blk[k].t)) ? ' ya da menzildeki düşman gemisine' : ''} dokun.` : sco ? `Keşif gemisi hazır (${NM[sel]}). Kıyıdaki bir bölgeye dokun.` : sp ? `Casus hazır (${NM[sel]}). Herhangi bir düşman bölgesine dokun; içerilere gittikçe yakalanma riski artar.` : ak ? `Okçular hazır (${NM[sel]}). Menzildeki düşmana dokun (${archRange(sel)} bölge).` : document.getElementById('txg') ? 'Vergi düzenini seç.' : phase == 'r' && !mv ? `Takviye: ${pool} birlik. Dokun: asker ekle. Basılı tut: inşa et.${TUT ? '' : ' Tek seferde dağıtmak için: Otomatik dağıt.'}` : mv && bk ? (bk.src.size ? `Toplu taşıma: ${bk.src.size} bölgeden ${[...bk.src].reduce((a, u) => a + mvN(u), 0)} asker seçildi. Şimdi hedef bölgeye basılı tut.` : 'Toplu taşıma: asker toplanacak bölgelere dokun, sonra hedefe basılı tut.') : mv ? (sel == null ? 'Taşımak için 2+ birlikli bölgeni seç. Basılı tut: toplu taşıma.' : `${NM[sel]} seçili. Hedef bölgene dokun, her dokunuş 1 birlik taşır.`) : sel == null ? `Saldırmak için 2+ birlikli bölgeni seç. (Fetih: ${won[0] + sup[0]}/${ext ? 5 : 3}, refah %${ref[0]})` : `${NM[sel]} seçili. Kendi bölgene dokun: asker taşı. Düşmana dokun: saldır.${zrh[sel] ? (onlyZ(sel) ? ' 🛡 Burada sadece zırhlı var, saldırıda zayıftırlar.' : ` Saldırıya ${atkN(sel)} normal asker gider, 🛡 ${zrh[sel]} zırhlı kalır.`) : ''}${shipCap(sel) > 0 ? ` Gemilerle ${shipCap(sel)} yerlik taşıma yapabilirsin (asker, okçu, süvari, mancınık): denizin ötesindeki bir kıyıya dokun.` : ''} Koyu renkli düşmana dokun; bağlantılı bölgelerinden de saldırabilirsin.`));
   const ok = turn == 0 && phase == 'a' && !busy && !over;
   const adr = dr && !ONLINE && !TUT;
   const arr = autoROK();
@@ -19825,7 +20362,7 @@ const TS = [
   tutBuild('Seviye sistemi', 'Yapıların 3 seviyesi vardır ve her seviye yeni bir güç açar. <b>Kışla:</b> sv1 +2, sv2 +4 asker/tur ve casus üretimi, sv3 +6 ve dolunca askerleri kendiliğinden sınıra yollar. <b>Maden:</b> her seviye +' + MI + ' altın; her yeni maden 5 altın daha pahalıdır (en fazla 80). <b>Sandık:</b> 50 / 70 / 100 kapasite. Kule, iskele ve surun da seviyeleri var. Şimdi başkentine basılı tut ve <b>Kışlayı yükselt</b>.', 'ub', 'y', UPC, () => bar[cap[0]] >= 2),
   tutBuild('Maden', 'Altın üç yerden gelir: bölgelerinden en fazla 15 altın temel gelir, madenler ve vergi. Madenler gelirini büyütmenin en güvenli yoludur. Başkentine basılı tut ve <b>Maden</b> kur.', 'm', 'y', MC(0), () => mn[cap[0]] >= 1),
   tutBuild('Altın sandığı', 'Altının bir sınırı vardır: <b>altın sandıklarının toplam kapasitesi</b>. Başkentinde 50\'lik bir sandık hazır gelir; sığmayan altın kaybolur. Sandığı yükseltebilir ya da başka bölgelere yenisini kurabilirsin. Dikkat: sandıklı bir bölge fethedilirse içindeki altının yarısı yağmalanır! Başkentine basılı tut ve <b>Sandığı yükselt</b>.', 'udp', 'y', DPU[1], () => dep[cap[0]] >= 2),
-  { t: 'Vergi', p: 'Bölgelerin <b>2 turda bir</b> vergi verir. Üç düzen var: <b>Cömert</b> az altın alır ama sınır askerlerini zırhlandırır, <b>Dengeli</b> her tur fazladan takviye getirir, <b>Ağır</b> en çok altını verir ama isyan çıkarabilir ve askerlerini zayıflatır. Aynı düzende kaldıkça yıldız dolar ve ödül büyür (öğreticide yıldızlar kapalı). Başkentine basılı tut, <b>Vergi</b> sekmesini aç ve <b>Vergiyi ayarla</b> düğmesine dokun.',
+  { t: 'Vergi', p: 'Bölgelerin <b>2 turda bir</b> vergi verir. Üç düzen var: <b>Cömert</b> az altın alır ama sınır askerlerini dayanıklı yapar, <b>Dengeli</b> her tur fazladan takviye getirir, <b>Ağır</b> en çok altını verir ama isyan çıkarabilir ve askerlerini zayıflatır. Aynı düzende kaldıkça yıldız dolar ve ödül büyür (öğreticide yıldızlar kapalı). Başkentine basılı tut, <b>Vergi</b> sekmesini aç ve <b>Vergiyi ayarla</b> düğmesine dokun.',
     allow: { lp: capOnly, tab: ['v'], k: ['txp'] },
     enter: () => {
       tutT = [cap[0]];
@@ -20106,7 +20643,7 @@ const netNow = () => NET ? NET.now() : Date.now();
 // Harita tohumdan yeniden üretilir, değişen her şey (sahiplik, asker, binalar, antlaşmalar, gemiler...) kayda girer.
 const SAVE_KEY = 'fetih_save';
 const SAVE_VARS = ['P', 'turn', 'phase', 'pool', 'rd', 'dr', 'dnx', 'over', 'NI', 'spyXp', 'spyMade', 'taxEvery', 'taxAuto', 'taxTip', 'taxMode', 'taxSt', 'taxRd', 'tMo', 'tSt', 'tRd', 'pcol', 'playMs', 'lateOn', 'ext', 'mvCount', 'allyAsked', 'lastRef', 'lastCq',
-  'own', 'arm', 'cap', 'wall', 'bar', 'dep', 'tax', 'gold', 'ally', 'mn', 'att', 'won', 'pen', 'cat', 'catCd', 'archV', 'catXp', 'arch', 'shot', 'wt0', 'bp', 'tru', 'hp', 'hb', 'tcd', 'dk',
+  'zrh', 'zp', 'gst', 'alN', 'gvN', 'atkA', 'ecd', 'mqR', 'nAl', 'own', 'arm', 'cap', 'wall', 'bar', 'dep', 'tax', 'gold', 'ally', 'mn', 'att', 'won', 'pen', 'cat', 'catCd', 'archV', 'catXp', 'arch', 'shot', 'wt0', 'bp', 'tru', 'hp', 'hb', 'tcd', 'dk',
   'inc', 'ib', 'ik', 'rwhy', 'ord', 'ordT', 'ocd', 'rqcd', 'rqcd2', 'aspy', 'rcl', 'rcm', 'rst', 'rev', 'bt', 'tw', 'spy', 'miss', 'rv', 'twp', 'shS', 'shL', 'shUsed', 'sfire', 'away', 'awayL',
   'blk', 'mine', 'trA', 'tbm', 'tba', 'dmR', 'grT', 'grU', 'mvd', 'spl', 'ref', 'sup', 'ruin', 'incN', 'incR', 'NM', 'rfMark', 'gz', 'cav', 'cvU', 'bsp', 'bkn', 'bse', 'inv', 'kd', 'kyol', 'sdk', 'sdkR', 'kus', 'kuS', 'rsR', 'rsN', 'pcB', 'pcT', 'pcU', 'pcR', 'rin', 'rinA', 'harQ', 'harA', 'harL', 'spP'];
 const SAVE_SETS = ['foc', 'kc'];
@@ -20178,6 +20715,7 @@ function loadGame() {
       svSet[k](o.vars[k]);
   });
   // Yıldızlardan önceki kayıtlar: Yüksek dayanıklılık 3 yıldız, öbürleri 1 yıldız sayılır.
+  zO = own.slice();
   if (!('taxSt' in o.vars))
     taxSt = rd < 3 ? 0 : o.vars.durL == 2 && taxMode == 0 ? 3 : 1;
   SAVE_SETS.forEach(k => svSet[k](new Set(o.sets[k] || [])));
@@ -20401,7 +20939,7 @@ function LocalNet() {
 }
 // --- Durum anlık görüntüsü: SW ile kendi bakış açısından global numaralara çevrilir ---
 const PARR = ['gold', 'cap', 'att', 'won', 'pen', 'mvd', 'spl', 'ref', 'bt', 'tru', 'hp', 'hb', 'tcd', 'rev', 'sup', 'ally'];
-const GARR = { own: () => own, arm: () => arm, wall: () => wall, bar: () => bar, mn: () => mn, dep: () => dep, tax: () => tax, ik: () => ik, rwhy: () => rwhy, cat: () => cat, catCd: () => catCd, catXp: () => catXp, archV: () => archV, rcl: () => rcl, rcm: () => rcm, rst: () => rst, arch: () => arch, tw: () => tw, gz: () => gz, cav: () => cav, spy: () => spy, dk: () => dk, shS: () => shS, shL: () => shL, shUsed: () => shUsed, sfire: () => sfire, shot: () => shot, inc: () => inc, ib: () => ib, ruin: () => ruin, mine: () => mine, blk: () => blk };
+const GARR = { own: () => own, arm: () => arm, zrh: () => zrh, zp: () => zp, wall: () => wall, bar: () => bar, mn: () => mn, dep: () => dep, tax: () => tax, ik: () => ik, rwhy: () => rwhy, cat: () => cat, catCd: () => catCd, catXp: () => catXp, archV: () => archV, rcl: () => rcl, rcm: () => rcm, rst: () => rst, arch: () => arch, tw: () => tw, gz: () => gz, cav: () => cav, spy: () => spy, dk: () => dk, shS: () => shS, shL: () => shL, shUsed: () => shUsed, sfire: () => sfire, shot: () => shot, inc: () => inc, ib: () => ib, ruin: () => ruin, mine: () => mine, blk: () => blk };
 const PVARS = { gold: () => gold, cap: () => cap, att: () => att, won: () => won, pen: () => pen, mvd: () => mvd, spl: () => spl, ref: () => ref, bt: () => bt, tru: () => tru, hp: () => hp, hb: () => hb, tcd: () => tcd, rev: () => rev, sup: () => sup, ally: () => ally };
 function swapIdx(a) {
   if (!ONLINE || !myG)
@@ -20439,6 +20977,7 @@ function applySnap(o) {
     }
   for (let i = 0; i < N; i++)
     own[i] = SW(o.own[i]);
+  zO = own.slice();
   for (let i = 0; i < blk.length; i++)
     if (blk[i])
       blk[i].p = SW(blk[i].p);
@@ -22537,7 +23076,7 @@ function gdData() {
     { id: 'tm', nm: 'Temel', in: 'Oyunun akışı ve savaşın kuralları.', it: [
       { ic: '🎯', nm: 'Amaç', ul: ['Haritadaki bütün devletleri yenmek. Bir devlet bütün bölgelerini kaybedince oyundan çıkar; başkentin düşmesi de büyük darbedir (aşağıya bak).', 'Sen <b>sarı</b> krallıksın; rakipler bottur.'] },
       { ic: '🔁', nm: 'Tur akışı', ul: ['<b>Takviye:</b> tur başında gelen askerleri bölgelerine dokunarak dağıt (ya da <b>Otomatik dağıt</b>).', '<b>Saldırı ve hamle:</b> bölgeni seç, düşmana dokun: saldır; kendi bölgene dokun: asker taşı.', '<b>İnşa:</b> kendi bölgene basılı tut: yapı paneli açılır.', 'Bitince <b>Turu bitir</b>; botlar sırayla oynar.'] },
-      { ic: '🎲', nm: 'Savaş ve zar', ul: ['Savaş zarla belirlenir; her turda zarı düşük kalan taraf 1 asker kaybeder. Çok askerle saldırmak kazanmayı kolaylaştırır.', 'Saldırıda bölgede en az 1 asker kalır; kazanırsan geri kalanı yeni bölgeye geçer.', 'Surlu bölgenin zarına sur seviyesi eklenir.', '<b>Asker dayanıklılığı:</b> Cömert vergi sınır askerlerini zırhlandırır, Ağır vergi zayıflatır (Vergi sekmesinde haritada renkli).'] },
+      { ic: '🎲', nm: 'Savaş ve zar', ul: ['Savaş zarla belirlenir; her turda zarı düşük kalan taraf 1 asker kaybeder. Çok askerle saldırmak kazanmayı kolaylaştırır.', 'Saldırıda bölgede en az 1 asker kalır; kazanırsan geri kalanı yeni bölgeye geçer.', 'Surlu bölgenin zarına sur seviyesi eklenir.', '<b>Asker dayanıklılığı:</b> Cömert vergi sınır askerlerini dayanıklı yapar, Ağır vergi zayıflatır (Vergi sekmesinde haritada renkli).'] },
       { ic: '⚔️', nm: 'Fetih hakkı', ul: ['Her tur <b>3 fetih</b> yapabilirsin; istersen 5\'e çıkarabilirsin ama fazladan her fetih refahı %10 düşürür.', 'İsyanlı kendi bölgene asker göndermek de bir fetih hakkı harcar.'] },
       { ic: '❔', nm: 'Sis', ul: ['Rakip bölgelerdeki <b>"?"</b> asker sayısını bilmediğin anlamına gelir.', 'Casus, keşif gemisi ve gözetleme kulesi sisi kaldırır; müttefiklerinin bölgelerini her zaman görürsün.'] },
       { ic: '🏰', nm: 'Başkent', ul: [`Bölgeler dağıtıldıktan sonra kendi bölgelerinden birini başkent seçersin; botlar da gizlice seçer. Başkentler gizlidir; casusla bulunur.`, `İlk ${CAPT} tur başkentlere saldırılamaz.`, `Başkent düşünce: devletin toplam askeri 50'den azsa tamamen işgal edilir, 50 ve üstüyse ikiye bölünür.`, `Oyunda bir kez ${CMC} altınla başkentini başka bölgene taşıyabilirsin; sandığın da birlikte gelir.`] },
@@ -22545,7 +23084,8 @@ function gdData() {
       { ic: '💾', nm: 'Kayıt', ul: ['Oyun her an kendiliğinden kaydedilir. Uygulamayı kapatsan da menüdeki <b>Oyuna devam et</b> ile kaldığın yerden sürersin.'] },
     ] },
     { id: 'yp', nm: 'Yapılar', in: `Kendi bölgene basılı tut → <b>Yapılar</b> sekmesi. Bir bölgeye en fazla <b>${BLDMAX} yapı</b> kurulur (sur sayılmaz); dolunca yeni yapı kurulamaz ama yükseltme serbesttir. İsyanlı bölgeye inşa yapılamaz.`, it: [
-      { ic: 'b:bar', nm: 'Kışla', pr: BC, lv: [['Sv1', '+2 asker/tur'], [`Sv2 (${UPC})`, '+4 asker/tur, casus'], [`Sv3 (${UPC})`, '+6 asker/tur, mancınık, süvari']], ul: ['Her tur başında o bölgede asker üretir.', 'Sv3 kışlada 10 asker birikince, bölge sınırda değilse askerler kendiliğinden en yakın sınıra gider (1 asker kalır).', 'Okçu yetiştirmek için kışla gerekir.'] },
+      { ic: 'b:bar', nm: 'Kışla', pr: BC, lv: [['Sv1', '+2 asker/tur'], [`Sv2 (${UPC})`, '+4 asker/tur, casus'], [`Sv3 (${UPC})`, '+6 asker/tur, mancınık, süvari, zırhlı asker']], ul: ['Her tur başında o bölgede asker üretir.', 'Sv3 kışlada 10 asker birikince, bölge sınırda değilse askerler kendiliğinden en yakın sınıra gider (1 asker kalır).', 'Okçu yetiştirmek için kışla gerekir.'] },
+      { ic: '🛡', nm: 'Zırhlı asker', pr: ZC, ul: [`Sv3 kışlanın bölgesine basılı tut ve üretimi <b>Zırhlı asker</b> yap: her tur asker başına ${ZC} altınla kendiliğinden üretilir. Seçmezsen normal asker üretilir.`, `Kalkanı savaşta ve ok yağmurunda darbeyi %${ZSH * 100} ihtimalle durdurur. Mancınık ve gemi topuna karşı işe yaramaz.`, `Bir bölgede en fazla ${ZMAX} olur; dolunca kışla para almadan normal asker üretir.`, 'Saldırıya ve yürüyüşe önce normal askerler gider, zırhlılar yerinde kalır. Bölgede sadece zırhlı varsa saldırıya onlar gider ama zarları 1 düşer.', 'En az 5 zırhlının durduğu bölge karşı hücumla alınamaz. Gemiye binmezler, karadan taşınabilirler.'] },
       { ic: 'b:mn', nm: 'Maden', pr: `${MC(0)}+`, lv: [['Sv1', `+${MI} altın/tur`], [`Sv2 (${UPC})`, `+${2 * MI}`], [`Sv3 (${UPC})`, `+${3 * MI}`]], ul: [`Gelirini büyütmenin en güvenli yolu. Her yeni maden 5 altın daha pahalıdır (en fazla ${MC(99)}).`] },
       { ic: '💰', nm: 'Altın sandığı', pr: DPC, lv: [['Sv1', `${DEPV[1]} kapasite`], [`Sv2 (${DPU[1]})`, `${DEPV[2]}`], [`Sv3 (${DPU[2]})`, `${DEPV[3]}`]], ul: ['Hazinen en fazla sandıklarının toplam kapasitesi kadar altın tutar; sığmayan altın kaybolur.', 'Başkentinde her zaman bir sandık vardır.', 'Sandıklı bölgen fethedilirse içindeki altının yarısını kaybedersin; fetheden ayrıca ganimet alır.'] },
       { ic: '🧱', nm: 'Sur', pr: `${WC(0)} / ${WC(1)}`, lv: [['Sv1', `en az ${WALLMIN1} askerle saldırılır`], ['Sv2', `okçulu sur, en az ${WALLMIN} askerle`]], ul: ['Düşman okları surun içine işlemez; savunmada zar sur seviyesi kadar artar.', 'Saldırılar her zaman aşamaz: bazen surlar saldıranı geri püskürtür.', 'Sv2 surun üstündeki okçular yakındaki saldırılarına ve savunmana ok atar.', 'Mancınık ve savaş gemileri surları yıkabilir. Sur yapı sınırına sayılmaz.'] },
@@ -22572,7 +23112,7 @@ function gdData() {
       { ic: '💰', nm: 'Vergi', ul: ['Kendi bölgene basılı tut → <b>Vergi</b>. 2 turda bir ya da her tur toplanır.', '⭐ <b>Yıldızlar:</b> her toplamada 1 yıldız dolar (en fazla 3), ödülün büyür. Düzeni değiştirirsen sıfırlanır.', `Düzen <b>${TAXGAP} turda bir</b> değiştirilebilir. Botlar da aynı kurallarla oynar ama daha az yıldız alır (Kolay 0, Normal 1, Zor 2); bir rakibin bölgesine basılı tutunca vergisini görürsün.`, '🛡️ <b>Cömert</b> (her yer 1 altın): sınır askerlerin ok, mancınık ve topta yıldız başına %10 az ölür; 3 yıldızda savaşta da %10.', '⚔️ <b>Dengeli</b> (sınır 1, iç 2 altın): yıldız başına takviyen %10 artar.', `💰 <b>Ağır</b> (her yer 2 altın): yıldız başına her toplamada +${TXS_G} altın.`, { w: 'Ağır vergide sınır askerlerin okta %30, savaşta %10 daha çok ölür ve sınırlarda isyan çıkabilir (2 turda bir %5, her tur %15).' }, '<b>Her tur</b> toplarsan altının iki katına çıkar ama en fazla 1 yıldız dolar.'] },
       { ic: '😊', nm: 'Refah', ul: ['Saldırmadığın her tur <b>+8</b>.', 'Başarısız her saldırı <b>−4</b>, bir turda 3\'ten fazla her fetih <b>−10</b>.', { w: '%50\'nin altında kendiliğinden isyanlar çıkar; %20\'nin altında ülke ikiye bölünür.' }] },
       { ic: '🔥', nm: 'İsyan', ul: ['İsyan çıkınca oradaki askerler en yakın güvenli bölgeye çekilir.', 'Bastırmak için isyancılardan fazla asker taşı (bir fetih hakkı harcar). Süresi dolarsa bölge bağımsız bir devlet olur.', 'Aynı anda bağımsız olan bitişik bölgeler tek devlet olur; aynı ülkeden daha önce kopmuş bir devlete bitişikse ona katılır.', '<b>Kötü huylu isyan</b> her tur komşu bölgelere yayılır (en fazla 4 bölge).'] },
-      { ic: '🤝', nm: 'İttifak', pr: ALC ? ALC : 'ücretsiz', ul: ['Rakip bölgesine basılı tut → diplomasi. Bot reddedebilir.', 'Müttefikinden asker, okçu ya da casus isteyebilir, ona saldırı emri verebilirsin.', `Müttefikine kendi askerinden takviye yollamak ücretsizdir (altınla ${SUP}).`, 'İttifaktan çıkmak ücretsizdir.'] },
+      { ic: '🤝', nm: 'İttifak', pr: ALC ? ALC : 'ücretsiz', ul: ['Rakip bölgesine basılı tut → diplomasi. Bot reddedebilir.', 'Müttefikinden asker, okçu ya da casus isteyebilir, ona saldırı emri verebilirsin.', `Müttefikine kendi askerinden takviye yollamak ücretsizdir (altınla ${SUP}).`, `Gönderdiğin askerler orada <b>sadece savunur</b> (sarı rozet). Müttefikin onlarla saldırmak isterse sana asker başına ${MRC} altın önerir; kabul edersen askerler onun olur. İstediğin an geri çağırabilirsin, ittifak bitince kendileri döner.`, '<b>Oyun sonuna kadar ittifak:</b> müttefikinin bölgesine basılı tutup teklif et. 3 turdan uzun müttefiklik ve gönderdiğin askerler şansı artırır; ona saldırmış olman ve çok büyümen düşürür. Bot da kendisi isteyebilir. Sen bozarsan refahın %15 düşer ve 5 tur kimse seninle ittifak kurmaz.', 'Süreli ittifaktan çıkmak ücretsizdir.'] },
       { ic: '👑', nm: 'Haraç', ul: [`Bir botun panelinde miktarı (${TRMIN}–${TRMAX} altın) ve süreyi (${TTMIN}–${TTMAX} tur) seçersin; ne kadar az istersen o kadar kolay kabul eder.`, 'Haraç her turunda ödeyenin gelirinden kesilir.', { w: 'Güçlü botlar da senden haraç isteyebilir; reddedersen sana yüklenirler.' }] },
       { ic: '📣', nm: 'İsyan çıkarma', pr: `${INC1} / ${INC2}`, ul: ['💰 <b>İsyan haracı:</b> çıkardığın isyan bağımsızlığını ilan ederse yeni devlet sana 3 tur boyunca turda 10 altın (2+ bölgeyse 20) haraç öder. Botlar da senin topraklarında çıkardıkları isyandan haraç alır.', `Rakibin 1–3 askerli bir bölgesinde para dağıtıp isyan çıkarırsın; turda en fazla ${INCMAX} (ilki ${INC1}, sonrakiler ${INC2} altın).`, 'Başkentlerde ve kalabalık bölgelerde işe yaramaz; altın boşa gider.'] },
     ] },
