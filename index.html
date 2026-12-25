@@ -4653,7 +4653,7 @@ async function shipDuel(a, ub) {
   const vx = lx - b.x;
   const vy = ly - b.y;
   const vl = Math.hypot(vx, vy) || 1;
-  const sea = seaSpot(b.x, b.y, 36, 60, 3, b.x + vx / vl * 40, b.y + vy / vl * 40) || seaSpot(b.x, b.y, 30, 70, 2, lx, ly);
+  const sea = seaSpot(b.x, b.y, 50, 74, 3, b.x + vx / vl * 56, b.y + vy / vl * 56) || seaSpot(b.x, b.y, 44, 84, 2, lx, ly) || seaSpot(b.x, b.y, 30, 70, 2, lx, ly);
   const sx = sea ? sea[0] : b.x + vx / vl * 40;
   const sy = sea ? sea[1] : b.y + vy / vl * 40;
   {
@@ -7445,103 +7445,84 @@ function berth(a, big, back) {
 }
 // Seferi biten geminin solması: yerine hemen asıl gemi çizilecekse (noLand) beklemeden kaybolur, çıkarmada çok kısa sürer.
 const sailAlpha = (e, u) => u <= 1 ? 1 : Math.max(0, 1 - (u - 1) * e.dur / (e.noLand ? 40 : 220));
-// Tek bir gemiyi çizer (big = büyük savaş gemisi). İki boyda da tek ana direk vardır ki uzaktan tek gemi gibi okunsun;
-// direğin tepesinde sahibinin renginde dalgalanan bayrak durur.
-function drawShip(x, y, fc, big, col, s, seed, spd, tilt) {
-  g.save();
-  g.translate(x, y + Math.sin(s * 2.2 + seed) * 1.1);
-  g.scale(fc * .8, .8);
-  g.rotate(Math.sin(s * 1.7 + seed) * .05 + (tilt || 0));
-  const L = big ? 16 : 10;
-  const Hh = big ? 5.5 : 3.8;
-  const top = big ? -31 : -18;
-  g.fillStyle = 'rgba(255,255,255,.32)';
+// ---- Kadırga çizimi. Birim: büyük gemi ~75 br, su çizgisi y=0, burun +x yönünde; v: seyir hızı (0-1, kürekler ve burun köpüğü) ----
+const shMix = (c, k, w) => { const n = parseInt(c.slice(1), 16), q = w ? 255 : 0; return 'rgb(' + [n >> 16, n >> 8 & 255, n & 255].map(v => Math.round(v + (q - v) * k)).join(',') + ')'; };
+const SHK_ = '#22160f';
+function shPoly(g, f) { g.beginPath(); f(g); g.closePath(); }
+// Dalgalanan çatal kuyruklu sancak: direk tepesi (x,y), uzunluk w, en h
+function shFlag(g, x, y, w, h, col, s, seed, dir) {
+  const n = 10, wv = k => Math.sin(s * 4.2 + seed - k * 4.6) * h * .2 * Math.sqrt(k);
+  const X = k => x + dir * w * k * (1 - .04 * Math.sin(s * 3 + seed));
   g.beginPath();
-  g.ellipse(-L * .55, Hh * .9, L * 1.05, 1.5, 0, 0, 7);
-  g.fill();
-  // Direk
-  g.strokeStyle = '#33241a';
-  g.lineWidth = big ? 1.6 : 1.2;
-  g.beginPath();
-  g.moveTo(0, -Hh * .5);
-  g.lineTo(0, top);
-  g.stroke();
-  // Yelkenler: ana yelken tek ve geniş; büyük gemide üstte küçük yelken ve burunda flok
-  g.strokeStyle = 'rgba(51,36,26,.75)';
-  g.lineWidth = .7;
-  g.fillStyle = '#f4efe2';
-  const sail4 = (w1, y1, w2, y2) => {
-    g.beginPath();
-    g.moveTo(-w1, y1);
-    g.lineTo(w1, y1);
-    g.quadraticCurveTo(w2 + 2.4, (y1 + y2) / 2, w2, y2);
-    g.quadraticCurveTo(0, y2 - 1.8, -w2, y2);
-    g.quadraticCurveTo(-w2 + 2, (y1 + y2) / 2, -w1, y1);
-    g.closePath();
-    g.fill();
-    g.stroke();
-  };
-  if (big) {
-    g.beginPath();
-    g.moveTo(1, -23);
-    g.quadraticCurveTo(12, -14, L * 1.12, -Hh * 1.15);
-    g.lineTo(8.5, -Hh * 1.3);
-    g.closePath();
-    g.fill();
-    g.stroke();
-    sail4(6, -25, 7.6, -17.5);
-    sail4(8, -16.5, 9.4, -7);
-  }
-  else
-    sail4(4.4, -14.5, 5.8, -4.6);
-  // Gövde
-  g.fillStyle = '#6a4a2e';
-  g.beginPath();
-  if (big) {
-    g.moveTo(-L, -Hh * 1.35);
-    g.lineTo(-L * .55, -Hh * 1.3);
-    g.lineTo(-L * .5, -Hh * .6);
-    g.lineTo(L * .5, -Hh * .65);
-    g.lineTo(L * 1.08, -Hh * 1.15);
-  }
-  else {
-    g.moveTo(-L, -Hh * .5);
-    g.lineTo(L, -Hh);
-  }
-  g.lineTo(L * .72, Hh);
-  g.lineTo(-L * .7, Hh);
-  g.closePath();
-  g.fill();
-  g.strokeStyle = '#33241a';
-  g.lineWidth = .8;
-  g.stroke();
-  g.fillStyle = col;
-  g.fillRect(-L * .84, -Hh * .28, L * 1.68, big ? 2 : 1.5);
-  if (big) {
-    g.fillStyle = '#1d1f22';
-    for (let i = -2; i <= 2; i++) {
-      g.beginPath();
-      g.arc(i * L * .28, Hh * .42, 1.1, 0, 7);
-      g.fill();
-    }
-  }
-  // Bayrak: geriye doğru dalgalanır
-  const fw = big ? 14 : 10.5;
-  const fh = big ? 8.5 : 6.5;
-  const wv = k => Math.sin(s * 5 + seed - k * 3.2) * 1.1 * k;
-  g.beginPath();
-  g.moveTo(0, top);
-  for (let k = 1; k <= 4; k++)
-    g.lineTo(-fw * k / 4, top + wv(k / 4));
-  for (let k = 4; k >= 0; k--)
-    g.lineTo(-fw * k / 4, top + fh + wv(k / 4));
+  g.moveTo(x, y);
+  for (let i = 1; i <= n; i++) g.lineTo(X(i / n), y + wv(i / n) + h * .08 * i / n);
+  g.lineTo(X(.74), y + h * .5 + wv(.74));
+  for (let i = n; i >= 0; i--) g.lineTo(X(i / n), y + h + wv(i / n) - h * .08 * i / n);
   g.closePath();
   g.lineJoin = 'round';
-  g.lineWidth = 2;
-  g.strokeStyle = '#1d1f22';
+  g.strokeStyle = SHK_; g.lineWidth = 1.5; g.stroke();
+  const gr = g.createLinearGradient(x, 0, x + dir * w, 0);
+  for (let i = 0; i <= 6; i++) { const v = Math.cos(s * 4.2 + seed - i / 6 * 4.6); gr.addColorStop(i / 6, v > 0 ? shMix(col, v * .28, 1) : shMix(col, -v * .22)); }
+  g.fillStyle = gr; g.fill();
+}
+function shMast(g, x, y0, y1, w) { g.strokeStyle = SHK_; g.lineWidth = w + 1; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y0); g.lineTo(x, y1); g.stroke(); g.strokeStyle = '#7a4f2c'; g.lineWidth = w; g.stroke(); }
+function shRope(g, a) { g.strokeStyle = 'rgba(30,20,12,.55)'; g.lineWidth = .5; g.beginPath(); a.forEach(q => { g.moveTo(q[0], q[1]); g.lineTo(q[2], q[3]); }); g.stroke(); }
+function shWood(g, y0, y1, a, b) { const w = g.createLinearGradient(0, y0, 0, y1); w.addColorStop(0, a); w.addColorStop(1, b); return w; }
+// Su: altta yansıma/gölge, gövde dibinde köpük
+function shWater(g, L, s, seed, v) {
+  g.fillStyle = 'rgba(12,40,58,.28)'; g.beginPath(); g.ellipse(0, 4.5, L * 1.02, 4.2, 0, 0, 7); g.fill();
+}
+function shFoam(g, L, s, seed, v) {
+  g.lineCap = 'round';
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 1.5; g.beginPath();
+  for (let i = 0; i <= 14; i++) { const x = -L * .92 + L * 1.86 * i / 14, y = 4.4 + Math.sin(i * 1.9 + s * 3 + seed) * .8 - Math.pow(Math.abs(i - 7) / 7, 2) * 1.6; i ? g.lineTo(x, y) : g.moveTo(x, y); }
   g.stroke();
-  g.fillStyle = col;
-  g.fill();
+  if (v > .02) { // burun köpüğü
+    g.fillStyle = 'rgba(255,255,255,' + (.85 * v).toFixed(2) + ')';
+    for (let i = 0; i < 5; i++) { const p = (s * 1.6 + i * .2 + seed) % 1; g.beginPath(); g.arc(L * .92 - p * 11, 2.6 - Math.sin(p * 3.14) * 4.6 * v + i * .3, 2 * (1 - p) + .5, 0, 7); g.fill(); }
+  }
+}
+// 2) Kadırga: tek büyük üçgen yelken, sıra kürekler
+function shKadirga(g, big, col, s, seed, v) {
+  const L = big ? 32 : 19, k = big ? 1 : .62;
+  shWater(g, L, s, seed, v);
+  // kürekler (gövdenin önünde suya iner)
+  const oars = () => { const n = big ? 9 : 5; for (let i = 0; i < n; i++) { const x = (-18 + i * (big ? 4.4 : 7.4)) * k, a = Math.sin(s * 2.6 + i * .12) * (.12 + .4 * v), x1 = x - 5 * k + a * 9 * k, y1 = 7.4 * (big ? 1 : .8) - Math.max(0, Math.cos(s * 2.6 + i * .12)) * 2.4 * v; g.strokeStyle = SHK_; g.lineWidth = 1.7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, -3 * k); g.lineTo(x1, y1); g.stroke(); g.strokeStyle = '#d9a566'; g.lineWidth = .9; g.stroke(); g.strokeStyle = '#d9a566'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x1 + (x - x1) * .22, y1 + (-3 * k - y1) * .22); g.lineTo(x1, y1); g.stroke(); } };
+  g.save(); g.scale(k, k);
+  shRope(g, [[30, -9, 3, -46], [-30, -16, 3, -46], [-22, -13, 3, -46]]);
+  shMast(g, 3, -6, -48, 2.4);
+  // latin yelken: arkası yüksek, önü alçak
+  const lat = () => { g.moveTo(27, -14); g.quadraticCurveTo(6, -36, -19, -60); g.bezierCurveTo(-9, -44, -10, -28, -21, -14); g.quadraticCurveTo(2, -20, 27, -14); };
+  shPoly(g, lat);
+  const gr = g.createLinearGradient(-20, 0, 26, 0); gr.addColorStop(0, '#cfc2a4'); gr.addColorStop(.4, '#fbf5e6'); gr.addColorStop(1, '#ddd0b2'); g.fillStyle = gr; g.fill();
+  g.save(); g.clip(); g.fillStyle = col; for (let i = 0; i < 4; i++) { const x = -22 + i * 12.5; g.beginPath(); g.moveTo(x, -10); g.quadraticCurveTo(x + 9, -34, x + 1, -64); g.lineTo(x + 7, -64); g.quadraticCurveTo(x + 15, -34, x + 6, -10); g.closePath(); g.fill(); }
+  g.fillStyle = 'rgba(40,25,10,.14)'; g.fillRect(-24, -70, 12, 60); g.restore();
+  shPoly(g, lat);
+  g.strokeStyle = SHK_; g.lineWidth = 1.1; g.stroke();
+  g.strokeStyle = SHK_; g.lineWidth = 2.8; g.lineCap = 'round'; g.beginPath(); g.moveTo(29, -12); g.quadraticCurveTo(6, -36, -21, -62); g.stroke(); g.strokeStyle = '#8a5a33'; g.lineWidth = 1.7; g.stroke();
+  const hull = () => { g.moveTo(-35, -21); g.quadraticCurveTo(-31, -11, -21, -9.5); g.quadraticCurveTo(4, -5.5, 25, -9); g.lineTo(43, -8); g.lineTo(26, -2.5); g.quadraticCurveTo(24, 4, 18, 5); g.lineTo(-20, 5); g.quadraticCurveTo(-31, 1, -35, -21); };
+  shPoly(g, hull); g.fillStyle = shWood(g, -16, 5, '#b9763f', '#55301b'); g.fill();
+  g.save(); g.clip(); g.strokeStyle = col; g.lineWidth = 3; g.beginPath(); g.moveTo(-36, -13); g.quadraticCurveTo(-26, -5.6, -10, -4.4); g.quadraticCurveTo(10, -3.2, 44, -6.4); g.stroke(); g.strokeStyle = '#f0c85a'; g.lineWidth = .9; g.beginPath(); g.moveTo(-36, -16); g.quadraticCurveTo(-26, -7.6, -10, -6.4); g.quadraticCurveTo(10, -5.2, 44, -8.2); g.stroke(); g.restore();
+  shPoly(g, hull); g.strokeStyle = SHK_; g.lineWidth = 1.2; g.stroke();
+  g.fillStyle = '#f0c85a'; g.beginPath(); g.moveTo(43.5, -8.4); g.lineTo(35, -9.2); g.lineTo(35, -5.4); g.closePath(); g.fill(); g.stroke();
+  // kıç tentesi
+  const ten = () => { g.moveTo(-33, -17); g.quadraticCurveTo(-27, -27, -17, -21); g.lineTo(-18, -11); g.quadraticCurveTo(-28, -11, -33, -17); };
+  shPoly(g, ten); g.fillStyle = col; g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(-29, -30, 3, 24); g.fillRect(-23, -30, 3, 24); g.restore(); shPoly(g, ten); g.strokeStyle = SHK_; g.lineWidth = 1; g.stroke();
+  g.strokeStyle = SHK_; g.lineWidth = 1.4; g.beginPath(); g.moveTo(3, -46); g.lineTo(3, -66); g.stroke();
+  shFlag(g, 3, -65, big ? 22 : 25, big ? 10 : 12, col, s, seed, 1); g.fillStyle = '#f0c85a'; g.beginPath(); g.arc(3, -66.4, 1.7, 0, 7); g.fill();
+  g.restore();
+  oars();
+  shFoam(g, L * .98, s, seed, v);
+}
+// Tek bir gemiyi çizer (big = büyük savaş gemisi). Tek direk, tek büyük yelken: uzaktan tek gemi gibi okunur.
+// Yelken çizgileri, tente ve direkteki sancak sahibinin rengindedir. spd: seyir hızı, tilt: burun eğimi.
+function drawShip(x, y, fc, big, col, s, seed, spd, tilt) {
+  g.save();
+  g.translate(x, y + Math.sin(s * 2.2 + seed) * .9);
+  g.scale(fc * .52, .52);
+  g.rotate(Math.sin(s * 1.7 + seed) * .035 + (tilt || 0));
+  g.translate(big ? -3 : -2, 0);
+  shKadirga(g, big, col, s, seed, spd || 0);
   g.restore();
 }
 // Hasarlı geminin üstünde tüten duman ve küçük alev.
@@ -7664,7 +7645,7 @@ function dockPlaces(t) {
     const big = i < shL[t];
     let best = null;
     let bs = 1e9;
-    for (const hw of big ? [15, 11, 6] : [10, 7, 4]) {
+    for (const hw of big ? [20, 14, 7] : [13, 9, 4]) {
       for (let r = 0; r <= 120; r += 4)
         for (let k = 0; k < (r ? 24 : 1); k++) {
           const x = bx + Math.cos(k / 24 * 6.2832) * r;
@@ -7673,7 +7654,7 @@ function dockPlaces(t) {
           const sc = r - ((x - bx) * dx + (y - by) * dy) * .25;
           if (sc >= bs || !hullClear(x, y, hw) || !sea(x, y))
             continue;
-          if (pl.some(q => Math.abs(q.x - x) < (big && q.big ? 32 : big || q.big ? 28 : 20) && Math.abs(q.y - y) < (y > q.y == big || big == q.big ? (big ? 33 : 23) : 25)))
+          if (pl.some(q => Math.abs(q.x - x) < (big && q.big ? 43 : big || q.big ? 35 : 27) && Math.abs(q.y - y) < ((y > q.y ? big : q.big) ? 42 : 28)))
             continue;
           bs = sc;
           best = [x, y];
@@ -8109,7 +8090,7 @@ function drawNav(now, ships) {
         g.save();
         g.translate(x - f * rr * 3, y + rr);
         g.rotate(-f * rr * .07);
-        g.scale(sc || 1.45, sc || 1.45);
+        g.scale(sc || 1.2, sc || 1.2);
         drawShip(0, 0, f, true, c, s, sd);
         g.restore();
       };
@@ -8118,7 +8099,7 @@ function drawNav(now, ships) {
       const gone1 = e.sink == 1 ? u >= 1 : !!e.aGone;
       const gone2 = e.sink == 2 ? u >= 1 : !!e.bGone;
       if (u > 1) {
-        const sc = 1.45 - .45 * Math.min(1, (u - 1) * e.dur / 380);
+        const sc = 1.2 - .2 * Math.min(1, (u - 1) * e.dur / 380);
         shipAt(e.x1, e.y1, f1, e.c1, 11, true, gone1, sc);
         shipAt(e.x2, e.y2, -f1, e.c2, 17, false, gone2, sc);
         return;
@@ -8966,7 +8947,7 @@ function drawNav(now, ships) {
       g.globalAlpha = sailAlpha(e, u);
       const D = ez * e.L + (e.lead || 0) * Math.min(1, u * 4);
       const nn = Math.min(3, e.n);
-      const gap = e.big ? 36 : 24;
+      const gap = e.big ? 46 : 30;
       // Dümen suyu: geminin arkasında açılarak sönen iki köpük izi
       const sp = Math.min(1, u * 6, Math.max(0, (1 - u) * 5));
       const al0 = g.globalAlpha;
