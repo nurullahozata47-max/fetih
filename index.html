@@ -3504,6 +3504,7 @@ body.pzd #hudT {
       <canvas id="m"></canvas>
       <canvas id="fxc" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;background:transparent;z-index:2"></canvas>
     </div>
+    <canvas id="shl" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;background:transparent;z-index:1"></canvas>
     <!-- Bölgeye basılı tutunca açılan panel -->
     <div id="pop" hidden></div>
   </div>
@@ -4590,6 +4591,7 @@ async function blkPatrol(p) {
 let gsk = false;
 // Deniz yolu animasyonu (gemi bir nokta listesi boyunca gider).
 function pathNav(pts, col, big, maxD, nShip) {
+  pts = smoothSea(pts);
   const cum = [0];
   for (let k = 1; k < pts.length; k++)
     cum.push(cum[k - 1] + Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]));
@@ -4622,6 +4624,9 @@ async function shipHome(a, pts, dmg, col, who) {
     await sleep(2600);
     return false;
   }
+  const bh = berth(a, true, true);
+  if (bh && Math.hypot(back[back.length - 1][0] - bh[0], back[back.length - 1][1] - bh[1]) > 1)
+    back.push(bh);
   const d = pathNav(back, col, true, 3000);
   await sleep(d);
   awayL[a] = Math.max(0, awayL[a] - 1);
@@ -4640,8 +4645,9 @@ async function shipDuel(a, ub) {
   if (!sp)
     return;
   sfire[a] = 1;
+  const bh = berth(a, true);
   awayL[a]++;
-  let P0 = sp.pts.slice();
+  let P0 = seaTrip(a, bh, sp.pts);
   // Düşman geminin yanında, karaya değmeyen bir deniz noktasına yanaş (aradaki mesafe ~40).
   const [lx, ly] = P0[Math.max(0, P0.length - 2)];
   const vx = lx - b.x;
@@ -4651,7 +4657,7 @@ async function shipDuel(a, ub) {
   const sx = sea ? sea[0] : b.x + vx / vl * 40;
   const sy = sea ? sea[1] : b.y + vy / vl * 40;
   {
-    const [ax0, ay0] = dockSea(a);
+    const [ax0, ay0] = bh || dockSea(a);
     const rt = seaRoute(ax0, ay0, sx, sy);
     if (rt)
       P0 = rt;
@@ -5015,10 +5021,9 @@ async function blockade(u, t) {
   if (s < 0)
     return false;
   const nF = 1;
-  const P0 = sp0.pts;
-  const cum = [0];
-  for (let k = 1; k < P0.length; k++)
-    cum.push(cum[k - 1] + Math.hypot(P0[k][0] - P0[k - 1][0], P0[k][1] - P0[k - 1][1]));
+  const bh = berth(u, true);
+  const P0 = seaTrip(u, bh, sp0.pts);
+  const cum = pathCum(P0);
   const L = cum[cum.length - 1] || 1;
   const mm = minedBy(t, p);
   const dur = Math.min(4200, Math.max(1400, L * 5));
@@ -5053,7 +5058,7 @@ async function blockade(u, t) {
   const [dx0, dy0] = dockSea(u);
   const RT = seaRoute(dx0, dy0, ex, ey);
   if (RT) {
-    const dR = pathNav(RT, COL[p], true, 4200);
+    const dR = pathNav(bh ? [bh, ...RT] : RT, COL[p], true, 4200);
     camTrack(nav[nav.length - 1], p, imp);
     await sleep(dR);
   }
@@ -7350,15 +7355,103 @@ function seaPath(a, t) {
   const ci = tg.get(end);
   return { pts, cx: (ci % W + .5) * S, cy: (((ci / W) | 0) + .5) * S };
 }
+// Sefer hızı: yumuşak kalkar, sabit hızla gider, yumuşak yanaşır.
+function sailEz(u) {
+  const a = .2;
+  const b = .28;
+  const v = 1 / (1 - a / 2 - b / 2);
+  return u < a ? v * u * u / (2 * a) : u < 1 - b ? v * (u - a / 2) : 1 - v * (1 - u) * (1 - u) / (2 * b);
+}
+// Geminin yönü: ani aynalanma yerine kısa sürede döner; yukarı aşağı giderken burnu hafifçe eğilir.
+function sailTurn(e, j, dx, dy, now) {
+  const F = e.trn || (e.trn = []);
+  const l = Math.hypot(dx, dy);
+  const f = F[j] || (F[j] = { t: 0, v: 0, a: 0, n: now });
+  const dt = Math.min(.1, Math.max(0, (now - f.n) / 1000));
+  f.n = now;
+  if (l > .5) {
+    if (!f.t) {
+      const P0 = e.pts;
+      const m = P0[Math.min(P0.length - 1, Math.ceil(P0.length * .35))][0] - P0[0][0];
+      f.t = (Math.abs(dx) > l * .3 ? dx : m || dx) >= 0 ? 1 : -1;
+      f.r = f.t;
+    }
+    else if (Math.abs(dx) > l * .34)
+      f.t = dx > 0 ? 1 : -1;
+    f.a += (Math.max(-.1, Math.min(.1, dy / l * .12)) - f.a) * Math.min(1, dt * 5);
+  }
+  if (!f.t)
+    f.r = f.t = 1;
+  f.r += (f.t - f.r) * Math.min(1, dt * 9);
+  f.v = Math.abs(f.r) < .22 ? (f.t > 0 ? .22 : -.22) : f.r;
+  return f;
+}
+// Deniz yolunu akıcı bir eğriye çevirir: sık noktalara böler, kıyıdan uzak kalarak köşeleri yayar.
+function smoothSea(pts) {
+  if (!pts || pts.length < 2)
+    return pts;
+  const st = 5;
+  let o = [pts[0]];
+  for (let k = 1; k < pts.length; k++) {
+    const [x0, y0] = pts[k - 1];
+    const [x1, y1] = pts[k];
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / st));
+    for (let i = 1; i <= n; i++)
+      o.push([x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n]);
+  }
+  if (o.length < 4)
+    return o;
+  const d = seaClr();
+  const at = (x, y) => {
+    const a = Math.floor(x / S);
+    const b = Math.floor(y / S);
+    return a < 0 || b < 0 || a >= W || b >= H || cell[b * W + a] != -1 ? 0 : d[b * W + a];
+  };
+  // Son turlarda kıyıya bir hücre daha yaklaşabilir; böylece sürtündüğü köşeler de yuvarlanır.
+  for (let it = 0; it < 104; it++) {
+    const q = o.slice();
+    for (let i = 1; i < o.length - 1; i++) {
+      const x = (o[i - 1][0] + o[i + 1][0]) / 2 * .8 + o[i][0] * .2;
+      const y = (o[i - 1][1] + o[i + 1][1]) / 2 * .8 + o[i][1] * .2;
+      const n = at(x, y);
+      // Kıyıya yakın yerde komşu noktalara giden çizgi de denizde kalmalı.
+      if (n >= Math.min(it < 90 ? 3 : 2, at(o[i][0], o[i][1])) && (n >= 2 || (n > 0 && at((x + o[i - 1][0]) / 2, (y + o[i - 1][1]) / 2) && at((x + o[i + 1][0]) / 2, (y + o[i + 1][1]) / 2))))
+        q[i] = [x, y];
+    }
+    o = q;
+  }
+  return o;
+}
+// İskeleden hedef kıyıya, karaya değmeyen akıcı yol. pts: kaba yol (bitişi hedef kıyının önü).
+function seaTrip(a, bh, pts) {
+  const e = pts[pts.length - 1];
+  const s0 = bh || dockSea(a);
+  const r = seaRoute(s0[0], s0[1], e[0], e[1]);
+  return smoothSea(r || (bh ? [bh, ...pts] : pts));
+}
+const pathCum = P0 => {
+  const c = [0];
+  for (let k = 1; k < P0.length; k++)
+    c.push(c[k - 1] + Math.hypot(P0[k][0] - P0[k - 1][0], P0[k][1] - P0[k - 1][1]));
+  return c;
+};
+// İskelede sıradaki geminin durduğu nokta (yola oradan çıkar, dönüşte oraya yanaşır). back: geri dönen gemi.
+function berth(a, big, back) {
+  if (!dock[a] || !dk[a])
+    return null;
+  const i = big ? shL[a] - (awayL[a] || 0) - (back ? 0 : 1) : shL[a] + shS[a] - away[a] - (back ? 0 : 1);
+  const q = dockPlaces(a)[i];
+  return q && q.big == big ? [q.x, q.y] : null;
+}
 // Seferi biten geminin solması: yerine hemen asıl gemi çizilecekse (noLand) beklemeden kaybolur, çıkarmada çok kısa sürer.
 const sailAlpha = (e, u) => u <= 1 ? 1 : Math.max(0, 1 - (u - 1) * e.dur / (e.noLand ? 40 : 220));
 // Tek bir gemiyi çizer (big = büyük savaş gemisi). İki boyda da tek ana direk vardır ki uzaktan tek gemi gibi okunsun;
 // direğin tepesinde sahibinin renginde dalgalanan bayrak durur.
-function drawShip(x, y, fc, big, col, s, seed) {
+function drawShip(x, y, fc, big, col, s, seed, spd, tilt) {
   g.save();
   g.translate(x, y + Math.sin(s * 2.2 + seed) * 1.1);
   g.scale(fc * .8, .8);
-  g.rotate(Math.sin(s * 1.7 + seed) * .05);
+  g.rotate(Math.sin(s * 1.7 + seed) * .05 + (tilt || 0));
   const L = big ? 16 : 10;
   const Hh = big ? 5.5 : 3.8;
   const top = big ? -31 : -18;
@@ -7538,6 +7631,18 @@ function hullClear(x, y, hw) {
 // İskeledeki gemilerin yerleri: iskelenin ağzına en yakın, tamamen denizde kalan, araya kara girmeyen ve başka gemiye
 // binmeyen noktalar. Önce büyükler, sonra küçükler. Gemi sayısı değişene kadar bir kez hesaplanır.
 let dockPl = [];
+// Seferden sonra iskelede yeniden beliren küçük gemi yarım saniyede görünür olur.
+let dkSeen = [];
+function dockFade(t, i, n, s) {
+  const d = dkSeen[t] || (dkSeen[t] = {});
+  for (const k in d)
+    if (+k >= shL[t] + n)
+      delete d[k];
+  if (d[i] == null)
+    d[i] = d.on ? s : s - 1;
+  d.on = 1;
+  return Math.min(1, Math.max(0, (s - d[i]) / .5));
+}
 function dockPlaces(t) {
   const c = dockPl[t];
   if (c && c.d === dock[t] && c.L == shL[t] && c.s == shS[t])
@@ -7593,7 +7698,12 @@ function drawDockShips(s) {
       continue;
     const fc = dock[t][2] >= 0 ? 1 : -1;
     dockPlaces(t).map((q, i) => ({ q, i })).filter(({ q, i }) => q.big ? i < nb : i - shL[t] < ns2).sort((a, b) => a.q.y - b.q.y)
-      .forEach(({ q, i }) => drawShip(q.x, q.y, fc, q.big, COL[own[t]], s, t * 3 + i));
+      .forEach(({ q, i }) => {
+        const f = q.big ? 1 : dockFade(t, i, ns2, s);
+        g.globalAlpha = f;
+        drawShip(q.x, q.y, fc, q.big, COL[own[t]], s, t * 3 + i);
+        g.globalAlpha = 1;
+      });
   }
 }
 // Hareketli olayların animasyonları: fetih patlaması, çarpışma, gemi seferi, top atışı,
@@ -7692,10 +7802,18 @@ function warBanner(x, y, col, s, k) {
   g.stroke();
   g.restore();
 }
-function drawNav(now) {
-  nav = nav.filter(e => now - e.t0 < e.dur + (e.k == 'sail' ? 800 : 0) + (e.hold || 0));
+// Gemili sahneler ayrı katmanda (ekran çözünürlüğünde, saniyede 60 kare), öbür hareketler harita katmanında çizilir.
+const SHNAV = new Set(['sail', 'strike', 'duel', 'wreck', 'slowsink', 'sink']);
+function drawNav(now, ships) {
+  if (!ships)
+    nav = nav.filter(e => now - e.t0 < e.dur + (e.k == 'sail' ? 800 : 0) + (e.hold || 0));
   const s = now / 1000;
-  nav.forEach((e, idx) => {
+  nav.forEach(e => {
+    if (SHNAV.has(e.k) != !!ships)
+      return;
+    if (e.sd0 == null)
+      e.sd0 = Math.random() * 20;
+    const idx = e.sd0;
     const u = (now - e.t0) / e.dur;
     if (!e._sd && now >= e.t0) {
       e._sd = 1;
@@ -8830,8 +8948,7 @@ function drawNav(now) {
       return;
     }
     if (e.k == 'sail' && e.pts) {
-      const k = Math.min(1, u);
-      const ez = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const ez = sailEz(Math.min(1, u));
       const P0 = e.pts;
       const cum = e.cum;
       const at = d => {
@@ -8849,27 +8966,42 @@ function drawNav(now) {
       g.globalAlpha = sailAlpha(e, u);
       const D = ez * e.L + (e.lead || 0) * Math.min(1, u * 4);
       const nn = Math.min(3, e.n);
-      const gap = e.big ? 30 : 18;
-      g.strokeStyle = 'rgba(255,255,255,.35)';
-      g.lineWidth = 1.2;
-      g.beginPath();
-      for (let w = 0; w < 10; w++) {
-        const [x, y] = at(D - (nn - 1) * gap - 16 - w * 5);
-        if (w == 0)
-          g.moveTo(x, y);
-        else
-          g.lineTo(x, y);
+      const gap = e.big ? 36 : 24;
+      // Dümen suyu: geminin arkasında açılarak sönen iki köpük izi
+      const sp = Math.min(1, u * 6, Math.max(0, (1 - u) * 5));
+      const al0 = g.globalAlpha;
+      g.lineCap = 'round';
+      for (let w = 1; w < 14; w++) {
+        const [xa, ya] = at(D - (nn - 1) * gap - 6 - w * 5);
+        const [xb, yb] = at(D - (nn - 1) * gap - 11 - w * 5);
+        const dl = Math.hypot(xa - xb, ya - yb);
+        if (dl < .5)
+          break;
+        const nx = -(ya - yb) / dl * (1 + w * .42);
+        const ny = (xa - xb) / dl * (1 + w * .42) * .7;
+        g.globalAlpha = al0 * sp * .5 * (1 - w / 14);
+        g.strokeStyle = '#fff';
+        g.lineWidth = 1.3;
+        g.beginPath();
+        g.moveTo(xa + nx, ya + ny + 2);
+        g.lineTo(xb + nx * 1.1, yb + ny * 1.1 + 2);
+        g.moveTo(xa - nx, ya - ny + 2);
+        g.lineTo(xb - nx * 1.1, yb - ny * 1.1 + 2);
+        g.stroke();
       }
-      g.stroke();
+      g.globalAlpha = al0;
       let hx = 0;
       let hy = 0;
       for (let j = nn - 1; j >= 0; j--) {
-        const [x, y, dx] = at(D - j * gap);
+        const [x, y] = at(D - j * gap);
+        const [xf, yf] = at(D - j * gap + 12);
+        const [xk, yk] = at(D - j * gap - 12);
+        const hd = sailTurn(e, j, xf - xk, yf - yk, now);
         if (j == 0) {
           hx = x;
           hy = y;
         }
-        drawShip(x, y, dx >= 0 ? 1 : -1, !!e.big, e.col, s, idx + j);
+        drawShip(x, y, hd.v, !!e.big, e.col, s, idx + j * 2, sp, hd.a);
       }
       g.globalAlpha = 1;
       if (u >= .92 && !e.noLand) {
@@ -9034,10 +9166,9 @@ async function sail(a, t, mode, ns, esc) {
   if (mode == 'land' || mode == 'move') {
     const sp0 = seaPath(a, t);
     if (sp0) {
-      const P0 = sp0.pts;
-      const cum = [0];
-      for (let k = 1; k < P0.length; k++)
-        cum.push(cum[k - 1] + Math.hypot(P0[k][0] - P0[k - 1][0], P0[k][1] - P0[k - 1][1]));
+      const bh = berth(a, false);
+      const P0 = seaTrip(a, bh, sp0.pts);
+      const cum = pathCum(P0);
       const mm = mode == 'land' ? minedBy(t, own[a]) : -1;
       if (mm >= 0) {
         const kb = boomPoint(mm, P0, .8);
@@ -9071,7 +9202,7 @@ async function sail(a, t, mode, ns, esc) {
       away[a] = Math.max(0, away[a] - (ns || 1));
       if (esc)
         awayL[a] = Math.max(0, awayL[a] - 1);
-      lastSailEnd = P0[Math.max(0, P0.length - 2)];
+      lastSailEnd = P0[Math.max(0, P0.length - 5)];
       return true;
     }
   }
@@ -9283,6 +9414,8 @@ function camGlide(tx, ty, ms) {
       zx = sx + (tx - sx) * e;
       zy = sy + (ty - sy) * e;
       zapply();
+      camT = performance.now();
+      shipFrame(camT);
       if (u < 1)
         requestAnimationFrame(f);
       else
@@ -9318,7 +9451,7 @@ function sailPos(e, now) {
   const u = Math.min(1, Math.max(0, (now - e.t0) / e.dur));
   if (!e.pts)
     return [e.x0 + (e.x1 - e.x0) * u * u * (3 - 2 * u), e.y0 + (e.y1 - e.y0) * u * u * (3 - 2 * u)];
-  const ez = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+  const ez = sailEz(u);
   const P0 = e.pts;
   const cum = e.cum;
   if (P0.length < 2)
@@ -9354,19 +9487,25 @@ function camTrack(e, p, force) {
   if (turn != 0 && !camSaved)
     camSaved = { zx, zy, zk };
   const id = ++camAnim;
-  const f = now => {
+  let pn = performance.now();
+  const f = () => {
     if (id != camAnim || over)
       return;
+    const now = performance.now();
+    const dt = Math.min(60, Math.max(1, now - pn));
+    pn = now;
     const G = zins();
     const cw = G.w * zk;
     const ch = G.w * H / W * zk;
     const [X, Y] = sailPos(e, now);
     const tx = G.fw / 2 - X / S / W * cw;
     const ty = G.t + G.fh / 2 - Y / S / H * ch;
-    const k = now - e.t0 < 500 ? .1 : .18;
+    const k = 1 - Math.exp(-dt / (now - e.t0 < 600 ? 220 : 110));
     zx += (tx - zx) * k;
     zy += (ty - zy) * k;
     zapply();
+    camT = now;
+    shipFrame(now);
     if (now < e.t0 + e.dur + 400)
       requestAnimationFrame(f);
   };
@@ -14504,7 +14643,8 @@ if (wg) {
 const fxc = $('fxc');
 // Tarayıcı tuvalin çizim bağlamını kaybedip geri verirse harita baştan çizilir.
 [cv, wvc, fxc].forEach(el => el && el.addEventListener && el.addEventListener('contextrestored', mapRefreshSoon));
-const g = fxc.getContext ? fxc.getContext('2d') : null;
+const fxg = fxc.getContext ? fxc.getContext('2d') : null;
+let g = fxg;
 if (g) {
   fxc.width = W * S;
   fxc.height = H * S;
@@ -17138,9 +17278,62 @@ function drawCapGlow(s) {
   });
 }
 let last = 0;
+// ---- Gemi katmanı ----
+// Gemiler haritanın düşük çözünürlüklü katmanı yerine ekranın kendi çözünürlüğünde ve her karede çizilir;
+// böylece yakınlaştırınca pikselleşmez, kamera kayarken titremez.
+const shl = $('shl');
+const shg = shl && shl.getContext ? shl.getContext('2d') : null;
+let camT = 0;
+let shV = '';
+let shAt = 0;
+let shOn = false;
+function shipFrame(now) {
+  if (!shg || !fxg || !cen || !mw.clientWidth)
+    return;
+  if (demo || dr || (typeof menuEl != 'undefined' && !menuEl.hidden)) {
+    if (shOn) {
+      shg.setTransform(1, 0, 0, 1, 0, 0);
+      shg.clearRect(0, 0, shl.width, shl.height);
+      shOn = false;
+    }
+    return;
+  }
+  const w = mw.clientWidth;
+  const h = mw.clientHeight;
+  const r = Math.min(2.5, devicePixelRatio || 1);
+  if (shl.width != Math.round(w * r) || shl.height != Math.round(h * r)) {
+    shl.width = Math.round(w * r);
+    shl.height = Math.round(h * r);
+  }
+  const k = w * zk / (W * S);
+  shg.setTransform(1, 0, 0, 1, 0, 0);
+  shg.clearRect(0, 0, shl.width, shl.height);
+  shg.setTransform(k * r, 0, 0, k * r, zx * r, zy * r);
+  g = shg;
+  try {
+    drawDockShips(now / 1000);
+    drawNav(now, true);
+  }
+  finally {
+    g = fxg;
+    shg.globalAlpha = 1;
+  }
+  shOn = true;
+  shAt = now;
+  shV = zx + ',' + zy + ',' + zk;
+}
+// Sefer ya da kamera hareketi varken her karede, yoksa saniyede ~30 kez.
+function shipTick() {
+  const now = performance.now();
+  if (now - camT < 50)
+    return;
+  if (now - shAt >= 30 || shV != zx + ',' + zy + ',' + zk || nav.some(e => SHNAV.has(e.k)))
+    shipFrame(now);
+}
 // Her karede (~30 kez/sn) hareketli katmanı çizer.
 function anim(ts) {
   requestAnimationFrame(anim);
+  shipTick();
   if (!g || ts - last < 30 || !cen || !bar || !mn)
     return;
   last = ts;
@@ -17293,7 +17486,6 @@ function anim(ts) {
       g.fillText(txt, x, y + 4);
     });
   drawNav(now);
-  drawDockShips(s);
   drawZirh(s);
   // Bölge üstündeki yazılar 3,9 saniye kalır (okunabilsin diye).
   fl = fl.filter(f => now - f.t0 < FLT);
