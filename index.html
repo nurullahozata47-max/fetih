@@ -1367,6 +1367,61 @@ button:focus-visible {
   background: linear-gradient(180deg, #ffc955, #f2b134 55%, #dc9a1f);
   color: #12252e;
 }
+.mco {
+  display: flex !important;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 9px 12px !important;
+  margin-top: 8px !important;
+  background: rgba(255, 255, 255, .1);
+  border: 1.5px solid rgba(255, 211, 107, .35);
+  color: #f4efe2;
+}
+.mco i {
+  font-style: normal;
+  font-size: 22px;
+  width: 28px;
+  text-align: center;
+  flex: none;
+}
+.mco span {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+.mco b {
+  display: block;
+  font-size: 15.5px;
+}
+.mco small {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: .82;
+}
+.mco em {
+  font-style: normal;
+  font-weight: 700;
+  font-size: 14.5px;
+  color: #ffd36b;
+  flex: none;
+}
+.mco-as {
+  background: linear-gradient(#ffc64d, #e39a1d);
+  border-color: transparent;
+  color: #1d1406;
+}
+.mco-no {
+  background: transparent;
+}
+#mcq .alc-mark:has(~ .mco) {
+  font-size: 34px;
+}
+#mcq .alc-in {
+  max-height: 92vh;
+  overflow-y: auto;
+}
 #mcN {
   background: rgba(255, 255, 255, .08);
   border: 2px solid rgba(255, 211, 107, .55);
@@ -5471,6 +5526,165 @@ function clampGold(p) {
     return l;
   }
   return 0;
+}
+// ---- Taşan altın ----
+// Gelir ve haraçtan sandığa sığmayan altın yanmaz: her OVG altın, başkente 1 asker olarak gelir (artan kısım birikir).
+const OVG = 5;
+let ovC = Array(8).fill(0);
+// Oyuncuya en son hangi turda soruldu (en az 2 turda bir sorulur).
+let gqRd = -9;
+let gqOn = false;
+function spill(p, lost) {
+  if (!(lost > 0) || TUT || !(p >= 0 && p < P))
+    return 0;
+  ovC[p] = (ovC[p] || 0) + lost;
+  const n = Math.floor(ovC[p] / OVG);
+  ovC[p] %= OVG;
+  let t = cap[p];
+  if (!(t >= 0 && own[t] == p && !inc[t]))
+    t = [...Array(N).keys()].filter(u => own[u] == p && !inc[u]).sort((a, b) => arm[b] - arm[a])[0];
+  if (!n || t == null)
+    return 0;
+  arm[t] += n;
+  if (p == 0)
+    fl.push({ t, dx: 0, dy: 34, txt: `🪙→ +${n} asker`, col: '#ffd36b', t0: performance.now() + 900 });
+  return n;
+}
+// Turu şimdi bitirirse gelecek tur başında sandığa sığmayacak altın (tahmini gelirle).
+function goldOver() {
+  const tn = taxEvery == 1 || (rd + 1) % 2 == 0;
+  const base = Math.min(INC0 + (kh(0, 5) ? 10 : 0), Math.floor((8 + cnt(0)) * 1.1));
+  const mines = mn.reduce((a, m, t) => a + (own[t] == 0 ? m * (MI + (kh(0, 3) ? 2 : 0)) : 0), 0);
+  const tx = tn ? taxOf(0) + (taxMod(0) == 2 ? TXS_G * Math.min(taxEvery == 1 ? 1 : 3, starOf(0) + 1) : 0) : 0;
+  const port = kh(0, 5) ? dk.reduce((a, l, t) => a + (own[t] == 0 && l && !inc[t] ? [0, 3, 5, 7][l] : 0), 0) : 0;
+  let g = Math.floor((base + mines + tx + port) * (att[0] > 0 && won[0] == 0 ? .5 : 1));
+  for (let r = 1; r < P; r++) {
+    if (harQ[r] == 0 && harL[r] > 0 && cnt(r) > 0)
+      g += harA[r];
+    if (ally[r] > 0 && tru[r] < 0 && cnt(r) > 0)
+      g += trA[r] || TR;
+  }
+  return { inc: g, over: Math.max(0, gold[0] + g - capOf(0)) };
+}
+// Yapı yükseltme (bölge paneli ve taşan altın kartı ortak kullanır). k: ub kışla, um maden, udp sandık, uw kule, ud iskele.
+const upCost = (k, t) => k == 'udp' ? DPU[dep[t]] : k == 'uw' ? TW2 : k == 'ud' ? (dk[t] == 1 ? DC2 : DC3) : UPC;
+const upCan = (k, t) => own[t] == 0 && !inc[t] && (k == 'ub' ? bar[t] > 0 && bar[t] < 3 : k == 'um' ? mn[t] > 0 && mn[t] < 3 : k == 'udp' ? dep[t] > 0 && dep[t] < 3 : k == 'uw' ? tw[t] == 1 : dk[t] > 0 && dk[t] < 3) && gold[0] >= upCost(k, t);
+function upDo(k, t) {
+  if (!upCan(k, t))
+    return false;
+  gold[0] -= upCost(k, t);
+  let m = '';
+  if (k == 'ub') {
+    bar[t]++;
+    pulse(t, '#ffffff');
+    m = `kışla seviye ${bar[t]} oldu (+${2 * bar[t] + (kh(0, 1) ? 1 : 0)} asker/tur).`;
+  }
+  else if (k == 'um') {
+    mn[t]++;
+    pulse(t, '#ffd36b');
+    m = `maden seviye ${mn[t]} oldu (+${MI * mn[t]} altın/tur).`;
+  }
+  else if (k == 'udp') {
+    dep[t]++;
+    pulse(t, '#ffd36b');
+    m = `altın sandığı seviye ${dep[t]} oldu. Hazine sınırı artık ${capOf(0)} altın.`;
+  }
+  else if (k == 'uw') {
+    tw[t] = 2;
+    pulse(t, '#ff8a3c');
+    fl.push({ t, dx: 0, txt: 'Alevli oklar!', col: '#ffb36b', t0: performance.now() });
+    m = 'Okçu Kulesi seviye 2 oldu, artık alevli ok atıyor.';
+  }
+  else {
+    dk[t]++;
+    pulse(t, '#c8a26b');
+    m = dk[t] == 2 ? 'iskele seviye 2 oldu, büyük gemi yapılabilir.' : 'iskele seviye 3 oldu, mayın döşenebilir.';
+  }
+  $('log').textContent = `${NM[t]}: ${m}`;
+  return true;
+}
+// Kartta gösterilecek yükseltmeler: her yapı türünden en işe yarayan bir tane, en fazla 4.
+function upOpts() {
+  const T = [...Array(N).keys()];
+  const br = t => isBorder2(0)(t) ? 1 : 0;
+  const pick = (k, sc) => T.filter(t => upCan(k, t)).sort((a, b) => sc(b) - sc(a))[0];
+  const L = [];
+  const add = (k, ic, nm, sc, lv, ds) => {
+    const t = pick(k, sc);
+    if (t != null)
+      L.push({ k, t, ic, nm, lv: lv(t), ds: ds(t), c: upCost(k, t) });
+  };
+  add('ub', '⚔️', 'Kışla', t => br(t) * 3 + bar[t], t => bar[t], t => `her tur +${2 * bar[t] + (kh(0, 1) ? 1 : 0)} yerine +${2 * bar[t] + 2 + (kh(0, 1) ? 1 : 0)} asker`);
+  add('um', '⛏️', 'Maden', t => mn[t] * 2 - br(t), t => mn[t], t => `her tur +${(MI + (kh(0, 3) ? 2 : 0)) * mn[t]} yerine +${(MI + (kh(0, 3) ? 2 : 0)) * (mn[t] + 1)} altın`);
+  add('udp', '💰', 'Sandık', t => (t == cap[0] ? 5 : 0) - br(t) + dep[t], t => dep[t], t => `${DEPV[dep[t]] + (kh(0, 4) ? 20 : 0)} yerine ${DEPV[dep[t] + 1] + (kh(0, 4) ? 20 : 0)} altın alır`);
+  add('uw', '🏹', 'Okçu Kulesi', br, t => tw[t], () => 'alevli oklar');
+  add('ud', '⚓', 'İskele', t => shS[t] + shL[t], t => dk[t], t => dk[t] == 1 ? 'büyük gemi açılır' : 'mayın açılır');
+  return L.slice(0, 4);
+}
+// Seçmeli kart: seçilen düğmenin sırasını döndürür.
+function askPick(mark, h, p, L) {
+  return new Promise(r => {
+    const o = document.createElement('div');
+    o.id = 'mcq';
+    o.innerHTML = `<div class="alc-in"><div class="alc-mark">${mark}</div><h2>${h}</h2><p>${p}</p>${L.map((q, i) => `<button class="mco ${q.cls || ''}" data-i="${i}"><i>${q.ic}</i><span><b>${q.b}</b><small>${q.s}</small></span>${q.c ? `<em>🪙 ${q.c}</em>` : ''}</button>`).join('')}</div>`;
+    document.body.appendChild(o);
+    o.onclick = e => {
+      const b = e.target.closest('.mco');
+      if (!b)
+        return;
+      o.remove();
+      r(+b.dataset.i);
+    };
+  });
+}
+// "Turu bitir": altın taşacaksa ve son 2 turda sorulmadıysa ne yapılacağını sorar; yükseltilecek yapı yoksa sormadan geçer (altın asker olur).
+async function goldEnd() {
+  if (gqOn)
+    return;
+  let G = goldOver();
+  if (G.over >= OVG && rd - gqRd >= 2 && upOpts().length) {
+    gqOn = true;
+    gqRd = rd;
+    sel = null;
+    mv = false;
+    pop.hidden = true;
+    ui();
+    try {
+      while (G.over >= OVG) {
+        const U = upOpts();
+        if (!U.length)
+          break;
+        const men = Math.floor(((ovC[0] || 0) + G.over) / OVG);
+        const L = U.map(q => ({ ic: q.ic, b: `${q.nm}: Sv${q.lv} → Sv${q.lv + 1}`, s: `${NM[q.t]} · ${q.ds}`, c: q.c }));
+        L.push({ ic: '🛡️', b: `Askere dönüştür: +${men} asker`, s: 'başkentine gelecek tur gelir', cls: 'mco-as' });
+        L.push({ ic: '↩', b: 'Dur, kendim harcayayım', s: 'tur bitmez', cls: 'mco-no' });
+        const i = await askPick('🪙', `${G.over} altının sandığa sığmayacak`, `Sandığın <b>${capOf(0)}</b> altın alıyor. Şu an <b>${gold[0]}</b> altının var, gelecek tur yaklaşık <b>+${G.inc}</b> geliyor. Ne yapalım?`, L);
+        if (i == L.length - 1) {
+          $('log').textContent = 'Turun sürüyor. Bir bölgene basılı tutup altınını harcayabilirsin; artan altın asker olur.';
+          return;
+        }
+        if (i == L.length - 2)
+          break;
+        const q = U[i];
+        upDo(q.k, q.t);
+        ui();
+        await camFocusPx(cen[q.t][0] * S, cen[q.t][1] * S, Math.max(zk, zread()));
+        await sleep(600);
+        G = goldOver();
+      }
+    }
+    finally {
+      gqOn = false;
+    }
+  }
+  if (turn == 0 && phase == 'a' && !busy && !over)
+    endNow();
+}
+function endNow() {
+  sel = null;
+  mv = false;
+  busy = true;
+  next();
 }
 let dfill = [];
 const R = (a, b) => a + Math.random() * (b - a);
@@ -9794,6 +10008,8 @@ function init(noDraft, seed) {
   ecd = Array(PM).fill(0);
   mqR = Array(PM).fill(0);
   nAl = -1;
+  ovC = Array(PM).fill(0);
+  gqRd = -9;
   sdk = Array(N).fill(-1);
   sdkR = Array(N).fill(0);
   bsp = [];
@@ -9860,13 +10076,12 @@ function start(p) {
       }
       const a = harA[r];
       gold[r] = Math.max(0, gold[r] - a);
-      const g0 = gold[p];
       gold[p] += a;
-      clampGold(p);
-      const lost = a - (gold[p] - g0);
+      const lost = clampGold(p);
+      const sm = spill(p, lost);
       harL[r]--;
       if (p == 0) {
-        hl += ` 💰 ${PN[r]} haraç ödedi: +${a} altın${harL[r] ? ` (${harL[r]} tur daha)` : ' (son ödeme, himaye bitti)'}${lost > 0 ? ` — sandıkların dolu olduğu için ${lost} altını sığmadı` : ''}.`;
+        hl += ` 💰 ${PN[r]} haraç ödedi: +${a} altın${harL[r] ? ` (${harL[r]} tur daha)` : ' (son ödeme, himaye bitti)'}${lost > 0 ? ` — ${lost} altını sandığa sığmadı${sm ? `, +${sm} asker oldu` : ''}` : ''}.`;
         const t0 = cap[0];
         if (t0 >= 0)
           fl.push({ t: t0, dx: 0, dy: -26, txt: `+${a} haraç`, col: '#ffd36b', t0: performance.now() + 600 });
@@ -9903,6 +10118,7 @@ function start(p) {
   gold[p] += g;
   tribPay(p);
   const lostG = clampGold(p);
+  const lostM = spill(p, lostG);
   pool = Math.max(1, (p == 0 ? 3 : 2 + [-1, 0, 1][DIF]) + (cnt(p) >> 2));
   // Dengeli vergi: yıldızlara göre fazladan takviye.
   const gMen = taxMod(p) == 1 && starOf(p) ? taxMen(pool, starOf(p)) : 0;
@@ -9967,7 +10183,7 @@ function start(p) {
     setTimeout(kdForce, 1700);
   }
   if (p == 0)
-    $('log').textContent = first ? `Başlangıç hazinesi: ${START_G} altın (herkes aynı parayla başlar). Vergi ve gelir gelecek turdan itibaren gelir.` + (hl ? ' ' + hl : '') : `Tur geliri: +${g} altın (temel ${gBase}${gTax ? `, vergi ${gTax}` : ', vergi gelecek tur'}${gMine ? `, maden ${gMine}` : ''}${gPort ? `, liman ${gPort}` : ''})${gMen ? `, takviye ${pool} (vergiden +${gMen})` : ''}` + (pn ? ' (ceza: geçen tur bölge alamadın, gelir yarıya düştü)' : '') + (lostG ? ` Sandıklar dolu: ${lostG} altın sığmadı, yeni sandık kur ya da yükselt.` : '') + (hl ? ' ' + hl : '');
+    $('log').textContent = first ? `Başlangıç hazinesi: ${START_G} altın (herkes aynı parayla başlar). Vergi ve gelir gelecek turdan itibaren gelir.` + (hl ? ' ' + hl : '') : `Tur geliri: +${g} altın (temel ${gBase}${gTax ? `, vergi ${gTax}` : ', vergi gelecek tur'}${gMine ? `, maden ${gMine}` : ''}${gPort ? `, liman ${gPort}` : ''})${gMen ? `, takviye ${pool} (vergiden +${gMen})` : ''}` + (pn ? ' (ceza: geçen tur bölge alamadın, gelir yarıya düştü)' : '') + (lostG ? ` Sandıklar dolu: ${lostG} altın sığmadı${lostM ? `, başkentine +${lostM} asker olarak geldi` : ''}. Yeni sandık kur ya da yükselt.` : '') + (hl ? ' ' + hl : '');
   if (p == 0) {
     busy = false;
     ui();
@@ -10330,10 +10546,11 @@ async function mercAsk(p) {
   gold[p] -= k * MRC;
   gold[0] += k * MRC;
   const lost = clampGold(0);
+  const sm = spill(0, lost);
   gst[a] = 0;
   fl.push({ t: a, dx: 0, dy: -20, txt: `+${k * MRC} altın`, col: '#ffd36b', t0: performance.now() });
   snd('coin', null, .6);
-  hl += ` 🪙 ${PN[p]}, ${k} askerin için ${k * MRC} altın ödedi${lost ? ` (${lost} altını sandığa sığmadı)` : ''}.`;
+  hl += ` 🪙 ${PN[p]}, ${k} askerin için ${k * MRC} altın ödedi${lost ? ` (${lost} altını sığmadı${sm ? `, +${sm} asker oldu` : ''})` : ''}.`;
   ui();
   await sleep(500);
   const w = await battle(a, t, false, null);
@@ -12206,15 +12423,15 @@ function tribPay(p) {
     const m = Math.min(trA[p] || TR, gold[p]);
     gold[p] -= m;
     gold[0] += m;
-    clampGold(0);
-    hl += ` Haraç: ${PN[p]} sana ${m} altın ödedi.`;
+    const sm = spill(0, clampGold(0));
+    hl += ` Haraç: ${PN[p]} sana ${m} altın ödedi${sm ? ` (sığmayan kısım +${sm} asker oldu)` : ''}.`;
   }
   for (let a = 1; a < P; a++)
     if (tba[p] && tba[p][a] > 0 && tbm[p][a] > 0 && cnt(a) > 0) {
       const m = Math.min(tba[p][a], gold[p]);
       gold[p] -= m;
       gold[a] += m;
-      clampGold(a);
+      spill(a, clampGold(a));
     }
 }
 // Botlar arası haraç: güçlü bot zayıf komşusundan haraç ister; reddedilirse ona yüklenir. Ödemeler her tur yapılır.
@@ -18386,25 +18603,24 @@ function openPop(cx, cy) {
       openTaxPanel();
       return;
     }
-    if (k == 'dp' || k == 'udp') {
-      const c3 = k == 'dp' ? DPC : DPU[dep[t]];
-      if ((k == 'dp' ? !dep[t] && bldOK(t) : dep[t] && dep[t] < 3) && gold[0] >= c3 && !inc[t]) {
+    if (k == 'udp') {
+      upDo(k, t);
+      re();
+      return;
+    }
+    if (k == 'dp') {
+      const c3 = DPC;
+      if (!dep[t] && bldOK(t) && gold[0] >= c3 && !inc[t]) {
         gold[0] -= c3;
         dep[t]++;
         pulse(t, '#ffd36b');
-        $('log').textContent = `${NM[t]}: altın sandığı ${dep[t] > 1 ? 'seviye ' + dep[t] + ' oldu' : 'kuruldu'}. Hazine sınırı artık ${capOf(0)} altın.`;
+        $('log').textContent = `${NM[t]}: altın sandığı kuruldu. Hazine sınırı artık ${capOf(0)} altın.`;
       }
       re();
       return;
     }
     if (k == 'ud') {
-      const c3 = dk[t] == 1 ? DC2 : DC3;
-      if (dk[t] >= 1 && dk[t] < 3 && gold[0] >= c3) {
-        gold[0] -= c3;
-        dk[t]++;
-        pulse(t, '#c8a26b');
-        $('log').textContent = dk[t] == 2 ? `${NM[t]}: iskele seviye 2 oldu, büyük gemi yapılabilir.` : `${NM[t]}: iskele seviye 3 oldu, mayın döşenebilir.`;
-      }
+      upDo(k, t);
       re();
       return;
     }
@@ -18479,34 +18695,8 @@ function openPop(cx, cy) {
       ui();
       return;
     }
-    if (k == 'uw') {
-      if (tw[t] == 1 && gold[0] >= TW2) {
-        gold[0] -= TW2;
-        tw[t] = 2;
-        pulse(t, '#ff8a3c');
-        fl.push({ t, dx: 0, txt: 'Alevli oklar!', col: '#ffb36b', t0: performance.now() });
-        $('log').textContent = `${NM[t]}: Okçu Kulesi seviye 2 oldu, artık alevli ok atıyor.`;
-      }
-      re();
-      return;
-    }
-    if (k == 'ub') {
-      if (bar[t] && bar[t] < 3 && gold[0] >= UPC) {
-        gold[0] -= UPC;
-        bar[t]++;
-        pulse(t, '#ffffff');
-        $('log').textContent = `${NM[t]}: kışla seviye ${bar[t]} oldu (+${2 * bar[t] + (kh(0, 1) ? 1 : 0)} asker/tur).`;
-      }
-      re();
-      return;
-    }
-    if (k == 'um') {
-      if (mn[t] && mn[t] < 3 && gold[0] >= UPC) {
-        gold[0] -= UPC;
-        mn[t]++;
-        pulse(t, '#ffd36b');
-        $('log').textContent = `${NM[t]}: maden seviye ${mn[t]} oldu (+${MI * mn[t]} altın/tur).`;
-      }
+    if (k == 'uw' || k == 'ub' || k == 'um') {
+      upDo(k, t);
       re();
       return;
     }
@@ -19311,10 +19501,10 @@ $('end').onclick = () => {
     return;
   }
   if (turn == 0 && phase == 'a' && !busy && !over) {
-    sel = null;
-    mv = false;
-    busy = true;
-    next();
+    if (ONLINE || TUT)
+      endNow();
+    else
+      goldEnd();
   }
 };
 $('nw').onclick = () => showMenu(true);
@@ -20649,7 +20839,7 @@ const TS = [
   tutBuild('Yapı paneli: Kışla', 'Kendi bölgene <b>parmağını basılı tutunca</b> yapı paneli açılır. Panel sekmelere ayrılır: Yapılar, Ordu, Deniz (kıyıda) ve Vergi. Parlayan başkentine basılı tut ve <b>Yapılar</b> sekmesinde <b>Kışla</b>\'ya dokun. Kışla her tur o bölgede asker üretir. Altının yetsin diye biraz ekledim.', 'b', 'y', BC, () => bar[cap[0]] >= 1),
   tutBuild('Seviye sistemi', 'Yapıların 3 seviyesi vardır ve her seviye yeni bir güç açar. <b>Kışla:</b> sv1 +2, sv2 +4 asker/tur ve casus üretimi, sv3 +6 ve dolunca askerleri kendiliğinden sınıra yollar. <b>Maden:</b> her seviye +' + MI + ' altın; her yeni maden 5 altın daha pahalıdır (en fazla 80). <b>Sandık:</b> 50 / 70 / 100 kapasite. Kule, iskele ve surun da seviyeleri var. Şimdi başkentine basılı tut ve <b>Kışlayı yükselt</b>.', 'ub', 'y', UPC, () => bar[cap[0]] >= 2),
   tutBuild('Maden', 'Altın üç yerden gelir: bölgelerinden en fazla 15 altın temel gelir, madenler ve vergi. Madenler gelirini büyütmenin en güvenli yoludur. Başkentine basılı tut ve <b>Maden</b> kur.', 'm', 'y', MC(0), () => mn[cap[0]] >= 1),
-  tutBuild('Altın sandığı', 'Altının bir sınırı vardır: <b>altın sandıklarının toplam kapasitesi</b>. Başkentinde 50\'lik bir sandık hazır gelir; sığmayan altın kaybolur. Sandığı yükseltebilir ya da başka bölgelere yenisini kurabilirsin. Dikkat: sandıklı bir bölge fethedilirse içindeki altının yarısı yağmalanır! Başkentine basılı tut ve <b>Sandığı yükselt</b>.', 'udp', 'y', DPU[1], () => dep[cap[0]] >= 2),
+  tutBuild('Altın sandığı', 'Altının bir sınırı vardır: <b>altın sandıklarının toplam kapasitesi</b>. Başkentinde 50\'lik bir sandık hazır gelir; sığmayan her 5 altın başkentine 1 asker olarak gelir. Sandığı yükseltebilir ya da başka bölgelere yenisini kurabilirsin. Dikkat: sandıklı bir bölge fethedilirse içindeki altının yarısı yağmalanır! Başkentine basılı tut ve <b>Sandığı yükselt</b>.', 'udp', 'y', DPU[1], () => dep[cap[0]] >= 2),
   { t: 'Vergi', p: 'Bölgelerin <b>2 turda bir</b> vergi verir. Üç düzen var: <b>Cömert</b> az altın alır ama sınır askerlerini dayanıklı yapar, <b>Dengeli</b> her tur fazladan takviye getirir, <b>Ağır</b> en çok altını verir ama isyan çıkarabilir ve askerlerini zayıflatır. Aynı düzende kaldıkça yıldız dolar ve ödül büyür (öğreticide yıldızlar kapalı). Başkentine basılı tut, <b>Vergi</b> sekmesini aç ve <b>Vergiyi ayarla</b> düğmesine dokun.',
     allow: { lp: capOnly, tab: ['v'], k: ['txp'] },
     enter: () => {
@@ -20931,7 +21121,7 @@ const netNow = () => NET ? NET.now() : Date.now();
 // Harita tohumdan yeniden üretilir, değişen her şey (sahiplik, asker, binalar, antlaşmalar, gemiler...) kayda girer.
 const SAVE_KEY = 'fetih_save';
 const SAVE_VARS = ['P', 'turn', 'phase', 'pool', 'rd', 'dr', 'dnx', 'over', 'NI', 'spyXp', 'spyMade', 'taxEvery', 'taxAuto', 'taxTip', 'taxMode', 'taxSt', 'taxRd', 'tMo', 'tSt', 'tRd', 'pcol', 'playMs', 'lateOn', 'ext', 'mvCount', 'allyAsked', 'lastRef', 'lastCq',
-  'zrh', 'zp', 'gst', 'alN', 'gvN', 'atkA', 'ecd', 'mqR', 'nAl', 'own', 'arm', 'cap', 'wall', 'bar', 'dep', 'tax', 'gold', 'ally', 'mn', 'att', 'won', 'pen', 'cat', 'catCd', 'archV', 'catXp', 'arch', 'shot', 'wt0', 'bp', 'tru', 'hp', 'hb', 'tcd', 'dk',
+  'zrh', 'zp', 'gst', 'alN', 'gvN', 'atkA', 'ecd', 'mqR', 'nAl', 'ovC', 'gqRd', 'own', 'arm', 'cap', 'wall', 'bar', 'dep', 'tax', 'gold', 'ally', 'mn', 'att', 'won', 'pen', 'cat', 'catCd', 'archV', 'catXp', 'arch', 'shot', 'wt0', 'bp', 'tru', 'hp', 'hb', 'tcd', 'dk',
   'inc', 'ib', 'ik', 'rwhy', 'ord', 'ordT', 'ocd', 'rqcd', 'rqcd2', 'aspy', 'rcl', 'rcm', 'rst', 'rev', 'bt', 'tw', 'spy', 'miss', 'rv', 'twp', 'shS', 'shL', 'shUsed', 'sfire', 'away', 'awayL',
   'blk', 'mine', 'trA', 'tbm', 'tba', 'dmR', 'grT', 'grU', 'mvd', 'spl', 'ref', 'sup', 'ruin', 'incN', 'incR', 'NM', 'rfMark', 'gz', 'cav', 'cvU', 'bsp', 'bkn', 'bse', 'inv', 'kd', 'kyol', 'sdk', 'sdkR', 'kus', 'kuS', 'rsR', 'rsN', 'pcB', 'pcT', 'pcU', 'pcR', 'rin', 'rinA', 'harQ', 'harA', 'harL', 'spP'];
 const SAVE_SETS = ['foc', 'kc'];
@@ -23375,7 +23565,7 @@ function gdData() {
       { ic: 'b:bar', nm: 'Kışla', pr: BC, lv: [['Sv1', '+2 asker/tur'], [`Sv2 (${UPC})`, '+4 asker/tur, casus'], [`Sv3 (${UPC})`, '+6 asker/tur, mancınık, süvari, zırhlı asker']], ul: ['Her tur başında o bölgede asker üretir.', 'Sv3 kışlada 10 asker birikince, bölge sınırda değilse askerler kendiliğinden en yakın sınıra gider (1 asker kalır).', 'Okçu yetiştirmek için kışla gerekir.'] },
       { ic: '🛡', nm: 'Zırhlı asker', pr: ZC, ul: [`Sv3 kışlanın bölgesine basılı tut ve üretimi <b>Zırhlı asker</b> yap: her tur asker başına ${ZC} altınla kendiliğinden üretilir. Seçmezsen normal asker üretilir.`, `Kalkanı savaşta ve ok yağmurunda darbeyi %${ZSH * 100} ihtimalle durdurur. Mancınık ve gemi topuna karşı işe yaramaz.`, `Bir bölgede en fazla ${ZMAX} olur; dolunca kışla para almadan normal asker üretir.`, 'Saldırıya ve yürüyüşe önce normal askerler gider, zırhlılar yerinde kalır. Bölgede sadece zırhlı varsa saldırıya onlar gider ama zarları 1 düşer.', 'En az 5 zırhlının durduğu bölge karşı hücumla alınamaz. Gemiye binmezler, karadan taşınabilirler.'] },
       { ic: 'b:mn', nm: 'Maden', pr: `${MC(0)}+`, lv: [['Sv1', `+${MI} altın/tur`], [`Sv2 (${UPC})`, `+${2 * MI}`], [`Sv3 (${UPC})`, `+${3 * MI}`]], ul: [`Gelirini büyütmenin en güvenli yolu. Her yeni maden 5 altın daha pahalıdır (en fazla ${MC(99)}).`] },
-      { ic: '💰', nm: 'Altın sandığı', pr: DPC, lv: [['Sv1', `${DEPV[1]} kapasite`], [`Sv2 (${DPU[1]})`, `${DEPV[2]}`], [`Sv3 (${DPU[2]})`, `${DEPV[3]}`]], ul: ['Hazinen en fazla sandıklarının toplam kapasitesi kadar altın tutar; sığmayan altın kaybolur.', 'Başkentinde her zaman bir sandık vardır.', 'Sandıklı bölgen fethedilirse içindeki altının yarısını kaybedersin; fetheden ayrıca ganimet alır.'] },
+      { ic: '💰', nm: 'Altın sandığı', pr: DPC, lv: [['Sv1', `${DEPV[1]} kapasite`], [`Sv2 (${DPU[1]})`, `${DEPV[2]}`], [`Sv3 (${DPU[2]})`, `${DEPV[3]}`]], ul: ['Gelirden sığmayan altın yanmaz: her 5 altın başkentine 1 asker olarak gelir. Turu bitirirken altının taşacaksa oyun (en fazla 2 turda bir) yapı yükseltmeyi önerir.', 'Hazinen en fazla sandıklarının toplam kapasitesi kadar altın tutar; sığmayan her 5 altın başkentine 1 asker olarak gelir.', 'Başkentinde her zaman bir sandık vardır.', 'Sandıklı bölgen fethedilirse içindeki altının yarısını kaybedersin; fetheden ayrıca ganimet alır.'] },
       { ic: '🧱', nm: 'Sur', pr: `${WC(0)} / ${WC(1)}`, lv: [['Sv1', `en az ${WALLMIN1} askerle saldırılır`], ['Sv2', `okçulu sur, en az ${WALLMIN} askerle`]], ul: ['Düşman okları surun içine işlemez; savunmada zar sur seviyesi kadar artar.', 'Saldırılar her zaman aşamaz: bazen surlar saldıranı geri püskürtür.', 'Sv2 surun üstündeki okçular yakındaki saldırılarına ve savunmana ok atar.', 'Mancınık ve savaş gemileri surları yıkabilir. Sur yapı sınırına sayılmaz.'] },
       { ic: '🏹', nm: 'Okçu kulesi', pr: TWC, lv: [['Sv1', '2 bölge menzil'], [`Sv2 (${TW2})`, 'alevli ok, %50 daha etkili']], ul: ['Kule kendisi de bir okçu gibi ok atar.', 'Bölgedeki okçuların menzili 2 bölgeye çıkar.'] },
       { ic: '🔭', nm: 'Gözetleme kulesi', pr: GZC, ul: [`${GZR} bölge içindeki bütün asker sayılarını ve yapıları gösterir.`, 'Yakınına sızan düşman casuslarının yakalanma ihtimali %30 artar; başkentinin yakınına kurarsan yerini korur.', 'Bölgede isyan varken çalışmaz.'] },
